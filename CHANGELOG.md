@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- **The forecast tests itself on your history** and says how many past promises would have held.
+- Reads real Jira and Linear exports, including German, Spanish, French and Portuguese column names.
+- Refuses dates it cannot read for certain, and warns when an export looks cut short.
+
 ## 0.3.0
 
 - **Use your real data.** Forecast from a public GitHub project or a CSV export, on the web or in a terminal.

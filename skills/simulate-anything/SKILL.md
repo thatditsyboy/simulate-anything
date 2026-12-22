@@ -40,6 +40,9 @@ node scripts/cli.mjs github owner/repo --milestone 12 -o ~/ship-date.html
 node scripts/cli.mjs csv ~/Downloads/export.csv -o ~/ship-date.html
 ```
 
+This also tests the forecast on the team's own past. Always pass that line on,
+above all when few promises would have held.
+
 Otherwise set the user's numbers:
 
 ```sh

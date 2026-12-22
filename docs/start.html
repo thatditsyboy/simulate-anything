@@ -71,7 +71,7 @@ table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 <p class="soft">The file never leaves your browser. It needs a created date and a finished date for each item.</p>
 </section>
 <p id="say" role="status" class="verdict"></p>
-<div id="found" class="panel" hidden><p id="what" class="verdict"></p><p id="notes" class="soft"></p><div class="row"><a id="when" class="button primary">See when it ships</a><a id="much" class="button">How much fits by a date?</a></div></div>
+<div id="found" class="panel" hidden><p id="what" class="verdict"></p><p id="test"></p><p id="notes" class="soft"></p><div class="row"><a id="when" class="button primary">See when it ships</a><a id="much" class="button">How much fits by a date?</a></div></div>
 <p class="soft"><a href="./">All simulations</a></p>
 </main>
 
@@ -81,21 +81,64 @@ table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 // Used by the web page, the command line and the MCP server.
 
 const WEEK = 7 * 864e5
-const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')
+// English, German, Spanish, French and Portuguese, without accents.
+const MONTHS = [['jan', 'janv', 'ene'], ['feb', 'fevr', 'fev'], ['mar', 'marz', 'mars', 'mrz'], ['apr', 'avr', 'abr'], ['may', 'mai'], ['jun', 'juin'], ['jul', 'juil'], ['aug', 'ago', 'aout'], ['sep', 'sept', 'set'], ['oct', 'okt', 'out'], ['nov'], ['dec', 'dic', 'dez']]
+const plainText = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+const monthOf = (word) => { const w = plainText(word).replace('.', ''); return MONTHS.findIndex((names) => names.includes(w) || names.includes(w.slice(0, 3))) }
+
+/** The most items finished in at least `sure` of all futures, exactly, by convolution. */
+function safeCount(history, weeks, sure) {
+  let odds = [1]
+  for (let w = 0; w < weeks; w++) {
+    const next = new Array(odds.length + Math.max(...history)).fill(0)
+    odds.forEach((p, n) => { for (const x of history) next[n + x] += p / history.length })
+    odds = next
+  }
+  let above = 1
+  let n = 0
+  while (n < odds.length && above - odds[n] >= sure - 1e-9) above -= odds[n++]
+  return n
+}
+
+/** Goes back in time, makes the promise we would have made, and looks at what happened. */
+function backtest(history, { ahead = 4, look = 12, least = 6, sure = 0.85 } = {}) {
+  let tests = 0
+  let kept = 0
+  for (let at = least; at + ahead <= history.length; at++) {
+    const past = history.slice(Math.max(0, at - look), at)
+    if (!past.some(Boolean)) continue
+    const actual = history.slice(at, at + ahead).reduce((a, b) => a + b, 0)
+    tests++
+    if (actual >= safeCount(past, ahead, sure)) kept++
+  }
+  return { tests, kept, ahead, sure }
+}
+
+function backtestWords({ tests, kept, ahead }) {
+  if (tests < 5) return 'Not enough history yet to test this forecast against your own past. That takes about 14 weeks.'
+  const share = kept / tests
+  const said = `We tested this on your own past: of ${tests} four-week promises at 85% confidence, ${kept} would have held (${Math.round(100 * share)}%).`.replace('four-week', ahead === 4 ? 'four-week' : `${ahead}-week`)
+  return `${said} ${share >= 0.8 ? 'So far the forecast suits your team.' : 'Your pace changes more than this forecast expects, so add a margin to its dates.'}`
+}
 
 /** `items` are `{ created, closed }` in milliseconds, `closed` null while open. */
-function planFromItems(items, { now = Date.now(), from = -Infinity, weeks = 12, backlog } = {}) {
+function planFromItems(items, { now = Date.now(), from = -Infinity, weeks = 12, reach = 52, backlog } = {}) {
   const seen = items.filter((x) => Number.isFinite(x.created) || Number.isFinite(x.closed))
   if (!seen.length) throw new Error('No dated items found.')
   const first = Math.max(from, seen.reduce((m, x) => Math.min(m, x.created ?? x.closed, x.closed ?? Infinity), Infinity))
-  const span = Math.min(weeks, Math.floor((now - first) / WEEK))
+  const known = Math.min(reach, Math.floor((now - first) / WEEK))
+  const span = Math.min(weeks, known)
   if (span < 3) throw new Error('Need at least three full weeks of history to forecast from.')
   const start = now - span * WEEK
-  const history = new Array(span).fill(0)
-  let finished = 0
+  const all = new Array(Math.max(known, 0)).fill(0)
+  for (const x of seen) {
+    const w = known - 1 - Math.floor((now - 1 - x.closed) / WEEK)
+    if (x.closed !== null && x.closed < now && w >= 0) all[w]++
+  }
+  const history = all.slice(-span)
+  const finished = history.reduce((a, b) => a + b, 0)
   let added = 0
   for (const x of seen) {
-    if (x.closed !== null && x.closed >= start && x.closed < now) { history[Math.min(span - 1, Math.floor((x.closed - start) / WEEK))]++; finished++ }
     if (x.created >= start && x.created < now) added++
   }
   if (!finished) throw new Error(`Nothing was finished in the last ${span} weeks, so there is no pace to replay. Try a wider choice, such as every open issue.`)
@@ -105,9 +148,11 @@ function planFromItems(items, { now = Date.now(), from = -Infinity, weeks = 12, 
   const notes = [`${finished} finished and ${added} added in the last ${span} weeks.`]
   if (inflow > 95) notes.push('New items arrive as fast as they are finished, so this backlog may never empty. The forecast caps new work at 95%.')
   if (left > 3000) throw new Error(`${left.toLocaleString('en-US')} open items is a whole history, not a plan. Pick a milestone or a smaller export.`)
+  const test = backtest(all)
+  notes.push(backtestWords(test))
   // Without a date to test, ask about the one a simple average would promise.
   const deadline = Math.min(156, Math.max(1, Math.round(left / Math.max((finished / span) * (1 - Math.min(95, inflow) / 100), 0.01))))
-  return { settings: { backlog: left, history, growth: Math.min(95, inflow), focus: 100, start: new Date(now).toISOString().slice(0, 10) }, deadline, notes }
+  return { settings: { backlog: left, history, growth: Math.min(95, inflow), focus: 100, start: new Date(now).toISOString().slice(0, 10) }, deadline, notes, test }
 }
 
 /** Accepts `owner/repo`, a repository link or a milestone link. */
@@ -130,10 +175,10 @@ async function listMilestones(repo, { fetcher = fetch, token } = {}) {
   return data.filter((m) => m.open_issues > 0).map((m) => ({ number: m.number, title: m.title, open: m.open_issues, due: m.due_on }))
 }
 
-async function planFromGithub({ repo, milestone }, { fetcher = fetch, token, now = Date.now(), weeks = 12, pages = 10 } = {}) {
+async function planFromGithub({ repo, milestone }, { fetcher = fetch, token, now = Date.now(), weeks = 12, reach = 26, pages = 10 } = {}) {
   const get = github(fetcher, token)
   const issues = []
-  const scope = milestone ? `milestone=${milestone}&state=all` : `state=all&sort=updated&direction=desc&since=${new Date(now - weeks * WEEK).toISOString()}`
+  const scope = milestone ? `milestone=${milestone}&state=all` : `state=all&sort=updated&direction=desc&since=${new Date(now - reach * WEEK).toISOString()}`
   let more = true
   let page = 1
   for (; more && page <= pages; page++) {
@@ -149,7 +194,7 @@ async function planFromGithub({ repo, milestone }, { fetcher = fetch, token, now
   }
   const { data } = await get(`/search/issues?q=${encodeURIComponent(`repo:${repo} is:issue is:open`)}&per_page=1`)
   // A busy repository does not fit in the pages we read. Then use only the days we saw in full.
-  const from = more ? time(issues.at(-1).updated_at) : now - weeks * WEEK
+  const from = more ? time(issues.at(-1).updated_at) : now - reach * WEEK
   const plan = planFromItems(items, { now, from, weeks, backlog: data.total_count })
   plan.notes.push('Counts every open issue. A milestone gives a more useful date.')
   return plan
@@ -179,7 +224,7 @@ function parseCsv(text) {
 
 /** Reads a whole column at once, because 03/04/26 only makes sense next to its neighbours. */
 function parseDates(cells) {
-  const slashed = cells.map((c) => c.trim().match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})\b/))
+  const slashed = cells.map((c) => c.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b/))
   const dayFirst = slashed.some((m) => m && +m[1] > 12)
   const monthFirst = slashed.some((m) => m && +m[2] > 12)
   if (slashed.some(Boolean) && dayFirst === monthFirst) throw new Error('Dates like 03/04/26 could be March or April. Export with year-first dates and try again.')
@@ -187,19 +232,19 @@ function parseDates(cells) {
   return cells.map((c, i) => {
     const text = c.trim()
     if (!text) return null
-    const named = text.match(/^(\d{1,2})[/ -]([a-z]{3})[a-z]*[/ -](\d{2,4})\b/i)
+    const named = text.match(/^(\d{1,2})[/ -](\p{L}{3,9}\.?)[/ -](\d{2,4})\b/iu)
     let t = NaN
-    if (named && MONTHS.includes(named[2].toLowerCase())) t = Date.UTC(year(named[3]), MONTHS.indexOf(named[2].toLowerCase()), +named[1])
+    if (named && monthOf(named[2]) >= 0) t = Date.UTC(year(named[3]), monthOf(named[2]), +named[1])
     else if (slashed[i]) { const [, a, b, y] = slashed[i]; t = Date.UTC(year(y), (dayFirst ? +b : +a) - 1, dayFirst ? +a : +b) } else t = Date.parse(text)
     if (Number.isNaN(t)) throw new Error(`Cannot read the date "${text.slice(0, 40)}".`)
     return t
   })
 }
 
-const CREATED = ['created', 'created at', 'creation date', 'created date', 'date created']
-const FINISHED = ['resolved', 'completed', 'completed at', 'resolution date', 'closed at', 'closed', 'done date', 'date closed', 'finished']
+const CREATED = ['created', 'created at', 'creation date', 'created date', 'date created', 'erstellt', 'creada', 'creation', 'criado']
+const FINISHED = ['resolved', 'completed', 'completed at', 'resolution date', 'closed at', 'closed', 'done date', 'date closed', 'finished', 'erledigt', 'resuelta', 'resolu', 'resolvido']
 const DROPPED = ['canceled', 'cancelled', 'canceled at']
-const find = (names, wanted) => wanted.map((w) => names.findIndex((n) => n.toLowerCase() === w)).find((i) => i >= 0) ?? -1
+const find = (names, wanted) => wanted.map((w) => names.findIndex((n) => plainText(n) === w)).find((i) => i >= 0) ?? -1
 const guessColumns = (names) => ({ created: find(names, CREATED), finished: find(names, FINISHED), dropped: find(names, DROPPED) })
 
 function planFromCsv(text, { columns, now = Date.now(), weeks = 12 } = {}) {
@@ -207,9 +252,19 @@ function planFromCsv(text, { columns, now = Date.now(), weeks = 12 } = {}) {
   const use = { ...guessColumns(names), ...columns }
   if (use.created < 0 || use.finished < 0) throw Object.assign(new Error('Tell us which columns hold the created and finished dates.'), { names, use })
   const column = (i) => parseDates(rows.map((r) => r[i] ?? ''))
-  const [created, closed] = [column(use.created), column(use.finished)]
+  let [created, closed] = [column(use.created), column(use.finished)]
+  const extra = []
+  // Some Jira workflows never set "Resolved". Then use the day the item moved to Done.
+  const [group, moved] = [find(names, ['status category']), find(names, ['status category changed'])]
+  if (group >= 0 && moved >= 0 && closed.some((d, i) => d === null && plainText(rows[i][group] ?? '') === 'done')) {
+    const when = column(moved)
+    closed = closed.map((d, i) => d ?? (plainText(rows[i][group] ?? '') === 'done' ? when[i] : null))
+    extra.push('Items without a resolved date count from the day they moved to Done.')
+  }
+  if ([250, 1000, 2000].includes(rows.length)) extra.push(`This file has exactly ${rows.length.toLocaleString('en-US')} rows, so the export may have been cut short.`)
   const keep = (i) => !(use.dropped >= 0 && rows[i][use.dropped]?.trim())
-  return planFromItems(created.map((c, i) => ({ created: c, closed: closed[i] })).filter((_, i) => keep(i)), { now, weeks })
+  const plan = planFromItems(created.map((c, i) => ({ created: c, closed: closed[i] })).filter((_, i) => keep(i)), { now, weeks })
+  return { ...plan, notes: [...plan.notes, ...extra] }
 }
 
 const toHash = (settings) => `#${new URLSearchParams(Object.entries(settings).map(([k, v]) => [k, String(v)]))}`
@@ -220,11 +275,12 @@ const say = (text) => { $('say').textContent = text }
 let text = ''
 let target = null
 
-function found({ settings, deadline, notes }) {
+function found({ settings, deadline, notes, test }) {
   const weeks = settings.history.length
   const pace = settings.history.reduce((a, b) => a + b, 0) / weeks
   $('what').textContent = `${settings.backlog} item${settings.backlog === 1 ? '' : 's'} left. Your team finishes about ${pace.toFixed(1)} a week.`
-  $('notes').textContent = notes.join(' ')
+  $('test').textContent = backtestWords(test)
+  $('notes').textContent = notes.filter((n) => n !== backtestWords(test)).join(' ')
   $('when').href = `ship-date.html${toHash({ ...settings, deadline })}`
   $('much').href = `how-much.html${toHash({ history: settings.history, focus: 100, start: settings.start, weeks: 8, promise: Math.min(500, Math.max(1, Math.round(pace * 8))) })}`
   $('found').hidden = false

@@ -56,6 +56,8 @@ The numbers you type and the files you drop stay in your browser. The GitHub pag
 Because one number hides the risk. Here you get:
 
 - **A range.** A thousand runs, and the chance of hitting your goal.
+- **A test on your own past.** With your real history, it goes back in time, makes
+  the promises it would have made, and tells you how many would have held.
 - **The real run.** The animation replays one of those thousand runs. Pick the
   unlucky one and see where it goes wrong.
 - **What it assumes and what it leaves out,** printed on every page.

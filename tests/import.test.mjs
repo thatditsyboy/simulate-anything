@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseCsv, parseDates, parseRepo, planFromCsv, planFromGithub, planFromItems } from '../skills/simulate-anything/runtime/import.js'
+import { backtest, backtestWords, parseCsv, parseDates, parseRepo, planFromCsv, planFromGithub, planFromItems, safeCount } from '../skills/simulate-anything/runtime/import.js'
 
 const now = Date.UTC(2026, 11, 22)
 const day = 864e5
@@ -40,7 +40,7 @@ test('works out day and month from the whole column, and refuses to guess', () =
   assert.deepEqual(parseDates(['03/04/26', '25/04/26', '']), [Date.UTC(2026, 3, 3), Date.UTC(2026, 3, 25), null])
   assert.deepEqual(parseDates(['04/03/2026', '04/25/2026']), [Date.UTC(2026, 3, 3), Date.UTC(2026, 3, 25)])
   assert.deepEqual(parseDates(['22/Dec/26 4:28 PM']), [Date.UTC(2026, 11, 22)])
-  assert.throws(() => parseDates(['03/04/26']), /March or April/)
+  assert.throws(() => parseDates(['03/04/26']), /could be March or April/)
   assert.throws(() => parseDates(['soon']), /Cannot read the date/)
 })
 
@@ -71,4 +71,43 @@ test('GitHub: a busy project uses only the days it saw in full', async () => {
 
 test('GitHub: limits and missing projects are explained', async () => {
   for (const [status, want] of [[404, /cannot find/], [403, /free limit/], [500, /answered 500/]]) await assert.rejects(planFromGithub({ repo: 'a/b' }, { fetcher: async () => answer({}, { status }), now }), want)
+})
+
+test('the safe count matches an exact answer worked out by hand', () => {
+  // Two weeks of 0 or 10: 0, 10, 10, 20. At least 10 happens 75% of the time.
+  assert.equal(safeCount([0, 10], 2, 0.75), 10)
+  assert.equal(safeCount([0, 10], 2, 0.76), 0)
+  assert.equal(safeCount([5], 4, 0.85), 20)
+})
+
+test('the self-test passes a steady team and fails one that slowed down', () => {
+  const steady = backtest(Array.from({ length: 40 }, () => 5))
+  assert.equal(steady.kept, steady.tests)
+  const slowed = backtest([...new Array(20).fill(9), ...new Array(8).fill(1)])
+  assert.ok(slowed.kept / slowed.tests < 0.8)
+  assert.match(backtestWords(slowed), /add a margin/)
+  assert.match(backtestWords(backtest([1, 2, 3])), /Not enough history/)
+})
+
+test('the self-test never sees the weeks it is judged on', () => {
+  // The past is all 1s, so every promise is 4, whatever comes next.
+  const r = backtest([1, 1, 1, 1, 1, 1, 0, 0, 0, 3], { least: 6 })
+  assert.deepEqual([r.tests, r.kept], [1, 0])
+})
+
+test('reads real Jira and Linear export formats', () => {
+  assert.deepEqual(parseDates(['27/janv./26 3:10 PM', '04/dic/25', '25/mai/26', '1/Mär/26']), [Date.UTC(2026, 0, 27), Date.UTC(2025, 11, 4), Date.UTC(2026, 4, 25), Date.UTC(2026, 2, 1)])
+  assert.deepEqual(parseDates(['Thu Feb 05 2026 08:46:08 GMT+0000 (GMT)', '2026-06-08T15:03:27.243Z']), [Date.UTC(2026, 1, 5, 8, 46, 8), Date.UTC(2026, 5, 8, 15, 3, 27, 243)])
+  assert.throws(() => parseDates(['04-08-2025 14:44']), /could be/)
+  const german = ['Zusammenfassung,Erstellt,Erledigt', ...[20, 10, 3].map((d) => `x,${iso(ago(40))},${iso(ago(d))}`), `y,${iso(ago(40))},`].join('\n')
+  assert.equal(planFromCsv(german, { now }).settings.backlog, 1)
+})
+
+test('Jira items that moved to Done without a resolution still count', () => {
+  const row = (cat, moved, resolved) => `x,${iso(ago(40))},${resolved},${cat},${moved}`
+  const text = ['Summary,Created,Resolved,Status Category,Status category changed', row('Done', iso(ago(3)), ''), row('Done', iso(ago(9)), iso(ago(9))), row('In Progress', iso(ago(2)), '')].join('\n')
+  const { settings, notes } = planFromCsv(text, { now })
+  assert.equal(settings.backlog, 1)
+  assert.equal(settings.history.reduce((a, b) => a + b), 2)
+  assert.match(notes.join(' '), /moved to Done/)
 })
