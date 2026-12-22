@@ -10,7 +10,7 @@ npx skills add thatditsyboy/simulate-anything
 
 Then ask, in plain words:
 
-> We have 62 items left and finished 4, 6, 3, 7, 5, 2, 6 and 5 in the last eight weeks. Can we promise week 14? Simulate it.
+> We have 62 items left and finished 4, 6, 3, 7, 5, 2, 6 and 5 in the last eight weeks. About one in ten uncovers more work. Can we promise week 14? Simulate it.
 
 You get one HTML file. Drag the sliders, watch a bad week happen, and paste the
 summary into your roadmap review.
@@ -24,8 +24,9 @@ summary into your roadmap review.
 | **What if we cut signup steps?** | Growth teams | [`signup-funnel.html`](examples/signup-funnel.html) |
 | **Will support survive launch day?** | Support and operations | [`support-launch.html`](examples/support-launch.html) |
 
-Download a file and open it in a browser. There is nothing to install and it
-makes no network requests.
+GitHub shows these files as code. To play one, open it, press **Download raw
+file**, then open the download in your browser. There is nothing to install and
+it makes no network requests.
 
 ## Why not just ask the AI for a number?
 
@@ -41,7 +42,8 @@ Because one number hides the risk. Here you get:
 - **What it would take.** "To make the goal about 85% likely, cut 9 items."
 - **Compare.** Pin today's plan, move a slider, see both.
 
-It is a model, not a promise. It is only as good as the numbers you give it.
+Numbers you have not confirmed are marked as examples, on the page and in the
+summary you paste. It is a model, not a promise. It is only as good as the numbers you give it.
 
 ## Works with
 

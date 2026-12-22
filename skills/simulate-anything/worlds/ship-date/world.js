@@ -10,10 +10,10 @@ export default {
   piece: 'card',
   goal: 'deadline',
   lever: { param: 'backlog', direction: -1, say: (v, p) => `cut ${p.backlog - v} item${p.backlog - v === 1 ? '' : 's'}` },
-  outcome: { label: 'Weeks to finish', unit: 'weeks', better: 'lower', digits: 0 },
+  outcome: { label: 'Weeks to finish', unit: 'weeks', better: 'lower', digits: 0, cap: HORIZON },
   params: [
-    { id: 'backlog', label: 'Items left', min: 5, max: 200, step: 1, value: 40 },
-    { id: 'history', label: 'Items finished in each past week', type: 'list', value: [5, 3, 6, 2, 7, 4, 5, 0, 6, 4], help: 'Real counts, zeros included. Eight or more weeks is better.' },
+    { id: 'backlog', label: 'Items left', min: 5, max: 1000, step: 1, value: 40 },
+    { id: 'history', label: 'Items finished in each past week', type: 'list', of: 'weeks', value: [5, 3, 6, 2, 7, 4, 5, 0, 6, 4], help: 'Real counts, zeros included. Eight or more weeks is better.' },
     { id: 'growth', label: 'Finished items that uncover another', min: 0, max: 60, step: 1, value: 15, unit: '%' },
     { id: 'focus', label: 'Team time on this project', min: 10, max: 150, step: 5, value: 100, unit: '%', help: '100% is the same focus as in the past weeks.' },
     { id: 'deadline', label: 'Promised date', min: 1, max: 60, step: 1, value: 11, unit: 'weeks' },
@@ -31,7 +31,8 @@ export default {
   ],
   missing: ['Holidays, sick leave and people joining or leaving', 'Blocked items and dependencies on other teams', 'Time from done to live'],
   verdict: (s, p) => {
-    const date = s.p85 >= HORIZON ? 'At this pace it takes more than three years.' : `85% likely by week ${s.p85}.`
+    const date = s.p85 > HORIZON ? 'At this pace it may take more than three years.' : `85% likely by week ${s.p85}.`
+    if (p.history.length < 8) return `${date} That rests on only ${p.history.length} past week${p.history.length === 1 ? '' : 's'}, so treat it as a rough guess.`
     if (s.chance >= 0.85) return `${date} Week ${p.deadline} is a date you can defend.`
     return `${date} Week ${p.deadline} ${s.chance >= 0.5 ? 'is likelier than not, but far from safe.' : 'needs luck.'}`
   },
@@ -63,7 +64,7 @@ export default {
       finished += done
       week++
     }
-    return { outcome: week, finished, events, end: week }
+    return { outcome: left > 0 ? HORIZON + 1 : week, finished, events, end: week }
   },
   checks: [
     { name: 'Exact answer by convolution: 60 items are done by week 18 in 92.0% of futures', params: { backlog: 60, history: [3, 5, 2, 6, 4, 0, 5, 4, 3, 8], growth: 0, focus: 100 }, runs: 6000, measure: (r) => (r.outcome <= 18 ? 100 : 0), expected: 91.99, tolerance: 1.5 },

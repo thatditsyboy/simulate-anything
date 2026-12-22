@@ -19,7 +19,7 @@ export default {
     { id: 'steps', label: 'Steps today', min: 1, max: 10, step: 1, value: 5 },
     { id: 'pass', label: 'People who get past each step', min: 40, max: 99, step: 1, value: 82, unit: '%' },
     { id: 'activate', label: 'Signups who activate today', min: 1, max: 100, step: 1, value: 45, unit: '%' },
-    { id: 'evidence', label: 'People your rates were measured on', min: 50, max: 10000, step: 50, value: 500 },
+    { id: 'evidence', label: 'Visitors your rates were measured on', min: 100, max: 100000, step: 100, value: 2000, help: 'Later steps were seen by fewer people, so they are less certain.' },
     { id: 'goal', label: 'Goal', min: 10, max: 5000, step: 5, value: 145, unit: 'activated a week' },
   ],
   stations: [
@@ -40,13 +40,13 @@ export default {
     const cut = Math.min(p.cut, p.steps)
     const plan = cut === 0 ? 'Keeping every step' : `Cutting ${cut} step${cut > 1 ? 's' : ''}`
     const typical = Math.round(s.p50).toLocaleString('en-US')
-    return `${plan} typically brings ${typical} activated users a week. ${s.chance >= 0.8 ? 'The goal looks safe.' : s.chance >= 0.4 ? 'The goal is in play. Run the experiment.' : 'This change alone is unlikely to reach the goal.'}`
+    return `${plan} typically brings ${typical} activated users a week. ${s.chance >= 0.8 ? 'The goal looks safe.' : s.chance >= 0.4 ? 'The goal is in play. Run the experiment.' : `${cut ? 'This change' : 'Doing nothing'} is unlikely to reach the goal.`}`
   },
   simulate(p, rng, { trace }) {
     const visitors = rng.poisson(p.visitors)
     const start = rng.rate(p.start / 100, p.evidence)
-    const pass = rng.rate(p.pass / 100, p.evidence)
-    const activate = rng.rate(p.activate / 100, p.evidence)
+    const pass = rng.rate(p.pass / 100, Math.max(1, (p.evidence * p.start) / 100))
+    const activate = rng.rate(p.activate / 100, Math.max(1, ((p.evidence * p.start) / 100) * (p.pass / 100) ** p.steps))
     const cut = Math.min(p.cut, p.steps)
     const started = rng.binomial(visitors, start)
     const before = pass ** p.steps

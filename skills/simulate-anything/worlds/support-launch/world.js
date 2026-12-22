@@ -31,6 +31,7 @@ export default {
     'Customers arrive at random. The launch peak starts at minute zero and fades by half at a steady pace.',
     'Help times vary widely around the average (exponential).',
     'First come, first served. Anyone can help anyone. A customer who gives up counts as missed.',
+    'People still waiting at closing time are helped before anyone goes home.',
   ],
   missing: ['Email and tickets, which wait in a backlog instead of hanging up', 'Breaks, and people starting or finishing at different times', 'Customers who come back or write twice', 'Chats handled two or three at a time'],
   verdict: (s, p) => `With ${p.agents} ${p.agents === 1 ? 'person' : 'people'}, a typical launch day answers ${Math.round(s.p50)}% within ${p.target} minutes. ${s.chance >= 0.8 ? 'You are covered.' : s.chance >= 0.4 ? 'One bad hour decides it.' : 'That is not enough.'}`,

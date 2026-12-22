@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from '../skills/simulate-anything/scripts/build.mjs'
 import { checkWorld, worldIds } from '../skills/simulate-anything/scripts/check.mjs'
-import { Rng, quantile } from '../skills/simulate-anything/runtime/sim.js'
+import { Rng, defaults, findLever, quantile, runOne, simulateMany, summarise } from '../skills/simulate-anything/runtime/sim.js'
 
 const spread = (draw, n = 40000) => {
   const rng = new Rng(7)
@@ -53,4 +56,63 @@ for (const id of worldIds()) {
 
 test('build refuses unknown settings', async () => {
   await assert.rejects(build('skills/simulate-anything/worlds/ship-date/world.js', { nope: '1' }), /unknown setting/)
+})
+
+const skill = fileURLToPath(new URL('../skills/simulate-anything/', import.meta.url))
+const ship = (await import('../skills/simulate-anything/worlds/ship-date/world.js')).default
+const temp = () => mkdtempSync(join(tmpdir(), 'simulate-'))
+const node = (...args) => spawnSync(process.execPath, args, { encoding: 'utf8' })
+
+test('build refuses values it cannot use, and says why', async () => {
+  const file = join(skill, 'worlds/ship-date/world.js')
+  for (const bad of [{ backlog: '5000' }, { history: 'abc' }, { deadline: 'soon' }, { deadline: '' }]) await assert.rejects(build(file, bad), /does not work for/)
+})
+
+test('scripts work through a symlink and report unset numbers', () => {
+  const dir = temp()
+  symlinkSync(skill, join(dir, 'link'))
+  const r = node(join(dir, 'link/scripts/build.mjs'), join(skill, 'worlds/ship-date/world.js'), '-o', join(dir, 'x.html'), '--set', 'backlog=62')
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /Chance of the goal: \d+%/)
+  assert.match(r.stdout, /NOT SET[\s\S]*growth=15/)
+  assert.doesNotMatch(r.stdout, /^ {2}backlog=/m)
+})
+
+test('a project that never finishes is not shown as finished', () => {
+  const p = { ...defaults(ship), backlog: 1000, history: [0, 0, 0, 0, 0, 0, 0, 1], growth: 0 }
+  assert.ok(runOne(ship, p, 0).outcome > ship.outcome.cap)
+})
+
+test('a short history never earns a date you can defend', () => {
+  const p = { ...defaults(ship), history: [5], deadline: 30 }
+  const s = summarise(ship, p, simulateMany(ship, p))
+  assert.ok(s.chance > 0.85)
+  assert.match(ship.verdict(s, p), /only 1 past week, so treat it as a rough guess/)
+})
+
+test('the suggested change reaches 85%, and one step less does not', async () => {
+  const p = defaults(ship)
+  const cut = Number((await findLever(ship, p)).match(/cut (\d+) item/)[1])
+  const chance = (backlog) => { const q = { ...p, backlog }; return summarise(ship, q, simulateMany(ship, q)).chance }
+  assert.ok(chance(p.backlog - cut) >= 0.85)
+  assert.ok(chance(p.backlog - cut + 1) < 0.85)
+})
+
+test('the checker catches worlds that cheat', async () => {
+  const good = readFileSync(join(skill, 'worlds/price-rise/world.js'), 'utf8')
+  const cases = [
+    [/may not use Math\.random/, (s) => s.replace('look.next()', 'Math.random()')],
+    [/missing clock/, (s) => s.replace(/clock: .*\n/, '')],
+    [/measure ignores the run/, (s) => s.replace('measure: (r) => r.outcome, expected: 0', 'measure: () => 7, expected: 7')],
+    [/tolerance is too loose/, (s) => s.replace('tolerance: 3 ', 'tolerance: 1e9 ')],
+    [/different result from the forecast/, (s) => s.replace('const result = { outcome,', 'const result = { outcome: outcome + (trace ? 1 : 0),')],
+  ]
+  for (const [want, spoil] of cases) {
+    const dir = join(temp(), 'price-rise')
+    mkdirSync(dir)
+    const bad = spoil(good)
+    assert.notEqual(bad, good, `${want} did not change the file`)
+    writeFileSync(join(dir, 'world.js'), bad)
+    assert.match((await checkWorld(join(dir, 'world.js'))).problems.join('\n'), want)
+  }
 })

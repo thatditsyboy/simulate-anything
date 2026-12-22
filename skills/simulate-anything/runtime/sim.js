@@ -89,3 +89,38 @@ export function simulateMany(world, params, n = 1000) {
   for (let i = 0; i < n; i++) outcomes.push(runOne(world, params, i).outcome)
   return outcomes
 }
+
+/** Reads a setting. Returns null when it is not usable, so callers can refuse it. */
+export function parseSetting(p, raw) {
+  if (p.type === 'list') {
+    const list = (Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/).filter(Boolean)).map(Number)
+    return list.length && list.length <= 200 && list.every((x) => Number.isFinite(x) && x >= 0) && list.some((x) => x > 0) ? list : null
+  }
+  const v = raw === '' || raw === null || raw === undefined ? NaN : Number(raw)
+  if (!Number.isFinite(v) || v < p.min || v > p.max) return null
+  return +(p.min + Math.round((v - p.min) / p.step) * p.step).toFixed(6)
+}
+
+/** The smallest move of the world's lever that makes the goal about 85% likely. */
+export async function findLever(world, params, pause = async () => true) {
+  if (!world.lever) return ''
+  const { param, direction, say } = world.lever
+  const q = world.params.find((x) => x.id === param)
+  const start = params[param]
+  const most = Math.floor(Math.abs((direction > 0 ? q.max : q.min) - start) / q.step + 1e-9)
+  const value = (k) => +(start + direction * k * q.step).toFixed(6)
+  const good = async (k) => {
+    if (!(await pause())) return false
+    const p = { ...params, [param]: value(k) }
+    return summarise(world, p, simulateMany(world, p, 1000)).chance >= 0.85
+  }
+  if (await good(0)) return ''
+  if (most < 1 || !(await good(most))) return `Changing "${q.label.toLowerCase()}" alone cannot make this goal 85% likely.`
+  let [no, yes] = [0, most]
+  while (yes - no > 1) {
+    const mid = (no + yes) >> 1
+    if (await good(mid)) yes = mid
+    else no = mid
+  }
+  return `To make the goal about 85% likely, ${say(value(yes), params)}.`
+}

@@ -1,14 +1,22 @@
 // Checks every world: shape, repeatability, replay honesty, speed and known answers.
-import { readdirSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
-import { defaults, runOne, simulateMany, summarise } from '../runtime/sim.js'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { basename, dirname, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { Rng, defaults, runOne, simulateMany, summarise } from '../runtime/sim.js'
 
 const root = new URL('../worlds/', import.meta.url)
 
-export async function checkWorld(id, base = root) {
+/** `target` is the id of a bundled world, or a path to any world.js. */
+export async function checkWorld(target) {
+  const file = existsSync(target) && target.endsWith('.js') ? resolve(target) : fileURLToPath(new URL(`${target}/world.js`, root))
+  const id = basename(dirname(file))
   const problems = []
   const need = (ok, message) => ok || problems.push(message)
-  const world = (await import(new URL(`${id}/world.js`, base))).default
+  const world = (await import(pathToFileURL(file))).default
+  const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+  const banned = code.match(/Math\.random|\bimport\b|\b(?:fetch|document|window|globalThis|process|eval|Function|Date|localStorage|XMLHttpRequest|WebSocket)\s*[.(]/)
+  need(!banned, `a world may not use ${banned?.[0]}`)
   need(world.id === id, `id must match the folder name "${id}"`)
   for (const key of ['title', 'pitch', 'domain', 'author']) need(typeof world[key] === 'string' && world[key], `missing ${key}`)
   need(['card', 'person'].includes(world.piece), 'piece must be "card" or "person"')
@@ -30,12 +38,15 @@ export async function checkWorld(id, base = root) {
   need(s.chance > 0.05 && s.chance < 0.95, `default goal is met in ${Math.round(100 * s.chance)}% of runs; pick one that is in doubt`)
   need(typeof world.verdict(s, params) === 'string', 'verdict must return text')
 
+  need(typeof world.clock === 'function', 'missing clock(t)')
   const places = new Set(world.stations.map((x) => x.id))
   for (const i of [0, 1, s.replay.typical]) {
     const traced = runOne(world, params, i, true)
     need(traced.outcome === outcomes[i], `run ${i}: the animation shows a different result from the forecast`)
     need(traced.events?.length > 0, 'trace must return events')
     need(traced.events.every((e) => places.has(e.at) && e.t >= 0), 'an event has an unknown station or a negative time')
+    need(JSON.stringify(traced) === JSON.stringify(runOne(world, params, i, true)), `run ${i}: replaying it gives a different picture`)
+    for (const t of [0, traced.end / 2, traced.end]) need(typeof world.clock?.(t) === 'string', `clock(${t}) must return text`)
   }
   // The ends of every slider must not crash or hang.
   for (const p of world.params) {
@@ -45,6 +56,13 @@ export async function checkWorld(id, base = root) {
       need(Number.isFinite(r.outcome), `${p.id}=${value} gives ${r.outcome}`)
     }
   }
+  // Random corners: several sliders at their ends together.
+  const rng = new Rng(99)
+  for (let k = 0; k < 40; k++) {
+    const mix = Object.fromEntries(world.params.map((p) => [p.id, p.type === 'list' ? p.value : k === 0 ? p.min : k === 1 ? p.max : rng.pick([p.min, p.value, p.max])]))
+    const r = runOne(world, mix, k)
+    need(Number.isFinite(r.outcome), `outcome is ${r.outcome} with ${JSON.stringify(mix)}`)
+  }
   const results = []
   for (const c of world.checks ?? []) {
     const runs = c.runs ?? 400
@@ -52,6 +70,10 @@ export async function checkWorld(id, base = root) {
     for (let i = 0; i < runs; i++) sum += c.measure(runOne(world, { ...params, ...c.params }, i))
     const got = sum / runs
     results.push({ name: c.name, got, expected: c.expected })
+    need(c.tolerance <= Math.max(0.6, 0.1 * Math.abs(c.expected)), `tolerance is too loose to prove anything: ${c.name}`)
+    let blind
+    try { blind = c.measure({}) } catch { /* it reads the run, good */ }
+    need(blind !== got, `measure ignores the run: ${c.name}`)
     need(Math.abs(got - c.expected) <= c.tolerance, `known answer missed: ${c.name}. Got ${got.toFixed(2)}`)
   }
   return { id, problems, ms, summary: s, results }
@@ -59,14 +81,31 @@ export async function checkWorld(id, base = root) {
 
 export const worldIds = () => readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  let failed = false
-  for (const id of process.argv[2] ? [process.argv[2]] : worldIds()) {
-    const r = await checkWorld(id)
-    console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${id}  ${Math.round(r.ms)} ms  goal met ${Math.round(100 * r.summary.chance)}%  p10-p50-p90 ${[r.summary.p10, r.summary.p50, r.summary.p90].map((x) => +x.toFixed(1)).join(' / ')}`)
-    for (const c of r.results) console.log(`       ${c.name} -> ${c.got.toFixed(2)}`)
-    for (const p of r.problems) console.log(`     ! ${p}`)
-    failed ||= r.problems.length > 0
+const report = (r) => {
+  console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.id}  ${Math.round(r.ms)} ms  goal met ${Math.round(100 * r.summary.chance)}%  p10-p50-p90 ${[r.summary.p10, r.summary.p50, r.summary.p90].map((x) => +x.toFixed(1)).join(' / ')}`)
+  for (const c of r.results) console.log(`       ${c.name} -> ${c.got.toFixed(2)}`)
+  for (const p of new Set(r.problems)) console.log(`     ! ${p}`)
+}
+
+const self = fileURLToPath(import.meta.url)
+if (process.argv[1] && self === realpathSync(process.argv[1])) {
+  if (process.argv[2] === '--one') {
+    try {
+      const r = await checkWorld(process.argv[3])
+      report(r)
+      process.exitCode = r.problems.length ? 1 : 0
+    } catch (e) {
+      console.log(`FAIL ${process.argv[3]}\n     ! ${e.message}`)
+      process.exitCode = 1
+    }
+  } else {
+    for (const target of process.argv[2] ? process.argv.slice(2) : worldIds()) {
+      try {
+        execFileSync(process.execPath, [self, '--one', target], { stdio: 'inherit', timeout: 30000 })
+      } catch (e) {
+        if (e.code === 'ETIMEDOUT') console.log(`FAIL ${target}\n     ! still running after 30 seconds: some settings make it hang`)
+        process.exitCode = 1
+      }
+    }
   }
-  process.exitCode = failed ? 1 : 0
 }

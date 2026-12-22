@@ -18,8 +18,8 @@ Name three things before you build: the choice being made, the outcome that
 would settle it, and the goal it is judged against. If one is missing, ask one
 short question. Otherwise use what the user gave you.
 
-Never pass off your guess as their data. If you fill in a number, say which one
-and mark its slider help text "Our guess, please check".
+Never pass off a guess as their data. Set only the numbers the user gave you or
+confirmed. The page marks the rest "Example number. Please check."
 
 ## 2. Use a world that fits, or write one
 
@@ -34,20 +34,24 @@ If one fits, set the user's numbers and build:
 
 ```sh
 node scripts/build.mjs worlds/ship-date/world.js -o ~/ship-date.html \
-  --set backlog=62 --set history=4,6,3,7,5,2,6,5 --set deadline=14
+  --set backlog=62 --set history=4,6,3,7,5,2,6,5 --set growth=0 --set deadline=14
 ```
+
+The build prints the chance, the range, what matters most and every setting that
+is still an example. If one of those matters, ask the user about it before you
+report a result. For a ship date, always ask how often finished work uncovers
+more work: it can turn a safe date into an unlikely one.
 
 For support, ask whether it is live (chat, phone) or a backlog (email, tickets).
 The world covers live queues only.
 
 Do not force a question into the wrong world. If none fits, read
 [references/worlds.md](references/worlds.md) and write a new `world.js` in the
-user's project. It is one small file with no imports.
+user's project as `<id>/world.js`. It is one small file with no imports.
 
 ## 3. Check it
 
-For a new world, put it in `worlds/<id>/world.js` and run
-`node scripts/check.mjs <id>`. It must have at least one check with an answer
+For a new world, run `node scripts/check.mjs path/to/<id>/world.js`. It must have at least one check with an answer
 you worked out by hand or from a published formula. Fix the model when a check
 fails. Never widen the tolerance to make it pass.
 
@@ -55,10 +59,12 @@ Open the file if you have a browser, and look at it.
 
 ## 4. Hand it over
 
-Give the file path, then in a few plain sentences:
+Give the file path, then use what the build printed to say, in a few plain
+sentences:
 
 - the chance of hitting the goal and the range,
-- the one input that moves the answer most (rerun with it changed to find out),
+- the one input that moves the answer most,
+- any example number you could not replace,
 - the assumption most likely to be wrong.
 
 Say "in this model", not "you will". If the user has no real data for the input

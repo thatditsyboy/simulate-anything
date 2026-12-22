@@ -10,6 +10,7 @@ button{font:inherit;font-weight:600;min-height:38px;color:var(--ink);background:
 button:hover{border-color:var(--ink)}
 button[aria-pressed=true],button.primary{background:var(--ink);color:var(--page);border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.guess{color:var(--soft);font-size:13px;font-weight:600;margin:2px 0 0}.guess::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--before);margin-right:6px}p.guess{margin-bottom:12px}[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}

@@ -1,5 +1,5 @@
 // The page: one replayed run on the stage, a thousand runs in the chart.
-// Expects WORLD, PRESET and the functions from sim.js in scope.
+// Expects WORLD, PRESET (settings chosen at build time) and the functions from sim.js in scope.
 const RUNS = 1000
 const $ = (id) => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => {
@@ -14,24 +14,19 @@ const svg = (tag, attrs = {}, text) => {
   return n
 }
 const digits = WORLD.outcome.digits ?? 0
-const num = (x) => x.toLocaleString('en-US', { maximumFractionDigits: digits })
+const plain = (x, d = digits) => x.toLocaleString('en-US', { maximumFractionDigits: d })
+const num = (x) => (x > (WORLD.outcome.cap ?? Infinity) ? `more than ${plain(WORLD.outcome.cap)}` : plain(x))
 const spaced = (unit) => (!unit || unit.startsWith('%') ? unit ?? '' : ` ${unit}`)
 const show = (p, v) => `${v.toLocaleString('en-US')}${spaced(p.unit)}`
 const lower = WORLD.outcome.better === 'lower'
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ---- settings, shared through the link -------------------------------------------------
-const clean = (p, raw) => {
-  if (p.type === 'list') {
-    const list = (Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/).filter(Boolean)).map(Number)
-    return list.length && list.length <= 200 && list.every((x) => Number.isFinite(x) && x >= 0) && list.some((x) => x > 0) ? list : null
-  }
-  const v = Number(raw)
-  return raw !== '' && Number.isFinite(v) ? Math.min(p.max, Math.max(p.min, v)) : null
-}
-const read = (get) => Object.fromEntries(WORLD.params.map((p) => [p.id, clean(p, get(p.id) ?? '') ?? clean(p, PRESET[p.id] ?? '') ?? p.value]))
+const read = (get) => Object.fromEntries(WORLD.params.map((p) => [p.id, parseSetting(p, get(p.id)) ?? parseSetting(p, PRESET[p.id]) ?? p.value]))
 const fromHash = new URLSearchParams(location.hash.slice(1))
 let params = read((id) => fromHash.get(id))
+// Settings nobody has confirmed: still the example that came with the world.
+const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && !fromHash.has(id)))
 let pinned = null
 let pinLabel = 'Pinned plan'
 let touched = false
@@ -60,28 +55,36 @@ for (const p of WORLD.params) {
   const list = p.type === 'list'
   const input = el('input', list ? { id, type: 'text', value: params[p.id].join(', ') } : { id, type: 'range', min: p.min, max: p.max, step: p.step, value: params[p.id] })
   const label = el('label', { htmlFor: id }, p.label, out)
+  const problem = el('div', { className: 'soft', role: 'alert' })
+  const guess = el('div', { className: 'guess', id: `${id}-guess`, textContent: 'Example number. Please check.' })
   input.addEventListener('input', () => {
-    const v = clean(p, input.value)
+    const v = parseSetting(p, input.value)
     input.setAttribute('aria-invalid', String(v === null))
+    problem.textContent = v === null ? 'Use numbers like 5, 3, 6. The results still show the last good list.' : ''
     if (v === null) return
+    examples.delete(p.id)
     params = { ...params, [p.id]: v }
     sync()
     later()
   })
-  fields.append(el('div', { className: 'field' }, label, input, ...(p.help ? [el('div', { className: 'soft', textContent: p.help })] : [])))
+  fields.append(el('div', { className: 'field' }, label, input, problem, guess, ...(p.help ? [el('div', { className: 'soft', textContent: p.help })] : [])))
 }
 const sync = () => {
-  for (const p of WORLD.params) $(`p-${p.id}-out`).textContent = p.type === 'list' ? `${params[p.id].length} weeks`.replace('weeks', p.of ?? 'weeks') : show(p, params[p.id])
+  for (const p of WORLD.params) $(`p-${p.id}-out`).textContent = p.type === 'list' ? `${params[p.id].length} ${p.of ?? 'values'}` : show(p, params[p.id])
+  // On an untouched demo everything is an example, so one note says it. After that, flag each one.
+  for (const p of WORLD.params) $(`p-${p.id}-guess`).hidden = examples.size === WORLD.params.length || !examples.has(p.id)
+  demoNote.hidden = examples.size !== WORLD.params.length
 }
 
+const demoNote = el('p', { className: 'guess', textContent: 'These are example numbers. Change them to yours.' })
 const hero = el('div', { className: 'hero' })
 const heroNote = el('div', { className: 'soft' })
-const verdict = el('p', { className: 'verdict' })
+const verdict = el('p', { className: 'verdict', role: 'status' })
 const change = el('p', { className: 'soft' })
 const lever = el('p', { className: 'verdict' })
 const chart = el('div')
 const legend = el('div', { className: 'soft' })
-const pin = el('button', { textContent: 'Pin to compare', onclick: () => { touched = true; pinned = pinned ? null : { params, ...result }; pinLabel = 'Pinned plan'; draw() } })
+const pin = el('button', { textContent: 'Pin to compare', onclick: () => { touched = true; pinned = pinned ? null : result; pinLabel = 'Pinned plan'; draw() } })
 const copy = (button, text) => {
   const label = button.textContent
   const done = (ok) => { button.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { button.textContent = label }, 1400) }
@@ -100,12 +103,13 @@ const link = () => {
   return `${location.href.split('#')[0]}#${q}`
 }
 const goalParam = WORLD.params.find((p) => p.id === WORLD.goal)
+const goalText = () => show(goalParam, result.params[WORLD.goal])
 const summaryText = () => [
   `*${WORLD.title}*`,
-  [WORLD.verdict(result.s, params), leverText].filter(Boolean).join(' '),
-  `Chance of hitting the goal (${show(goalParam, params[WORLD.goal])}): ${pct(result.s.chance)}. In 8 of 10 runs: ${num(result.s.p10)} to ${num(result.s.p90)}${spaced(WORLD.outcome.unit)}.`,
+  [WORLD.verdict(result.s, result.params), leverText].filter(Boolean).join(' '),
+  `Chance of hitting the goal (${goalText()}): ${pct(result.s.chance)}. In 8 of 10 runs: ${num(result.s.p10)} to ${num(result.s.p90)}${spaced(WORLD.outcome.unit)}.`,
   ...(pinned ? [`${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}.`] : []),
-  `Inputs: ${WORLD.params.map((p) => `${p.label.toLowerCase()} ${p.type === 'list' ? params[p.id].join('/') : show(p, params[p.id])}`).join('; ')}`,
+  `Inputs: ${WORLD.params.map((p) => `${p.label.toLowerCase()} ${p.type === 'list' ? result.params[p.id].join('/') : show(p, result.params[p.id])}${examples.has(p.id) ? ' (example, not checked)' : ''}`).join('; ')}`,
   `Left out: ${WORLD.missing.join('; ').toLowerCase()}`,
   `Model, not a promise. ${RUNS.toLocaleString('en-US')} simulated runs.`,
 ].join('\n')
@@ -113,7 +117,9 @@ const slack = el('button', { textContent: 'Copy summary', className: 'primary' }
 slack.onclick = () => copy(slack, summaryText())
 const share = el('button', { textContent: 'Copy link' })
 share.onclick = () => copy(share, link())
+share.hidden = location.protocol === 'file:' // the link would only work on this computer
 
+let answer
 const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
 const checkList = el('ul', {}, ...WORLD.checks.map((c) => el('li', { textContent: c.name })))
 const checkButton = el('button', { textContent: 'Run the checks here' })
@@ -140,10 +146,10 @@ document.body.append(el('main', {},
   el('div', { className: 'grid' },
     el('div', {},
       el('section', { className: 'panel stage' }, stage, el('div', { className: 'row bar' }, play, scrub, clock, moods)),
-      el('section', { className: 'panel answer' },
+      answer = el('section', { className: 'panel answer' },
         el('div', {}, hero, heroNote, verdict, lever, change, pin),
         el('div', {}, el('h2', { textContent: `${WORLD.outcome.label}, across ${RUNS.toLocaleString('en-US')} runs` }), legend, chart, details))),
-    el('section', { className: 'panel' }, el('h2', { textContent: 'Change the plan' }), fields)),
+    el('section', { className: 'panel' }, el('h2', { textContent: 'Change the plan' }), demoNote, fields)),
   el('div', { className: 'panel notes' },
     section('This assumes', WORLD.assumptions),
     section('This leaves out', WORLD.missing),
@@ -152,7 +158,8 @@ document.body.append(el('main', {},
 // ---- running ---------------------------------------------------------------------------
 let ticket = 0
 let timer = 0
-const later = () => { clearTimeout(timer); timer = setTimeout(run, 90) }
+const busy = (on) => { for (const b of [pin, slack, share]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
+const later = () => { ticket++; busy(true); clearTimeout(timer); timer = setTimeout(run, 90) }
 async function run() {
   const mine = ++ticket
   const p = params
@@ -166,7 +173,7 @@ async function run() {
       pause = performance.now()
     }
   }
-  result = { outcomes, s: summarise(WORLD, p, outcomes) }
+  result = { params: p, outcomes, s: summarise(WORLD, p, outcomes) }
   if (WORLD.baseline && !touched) {
     const base = { ...p, ...WORLD.baseline.params }
     pinLabel = WORLD.baseline.label
@@ -174,41 +181,25 @@ async function run() {
     pinned = same ? null : evaluate(base, 400)
   }
   try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
+  leverText = lever.textContent = ''
   draw()
   replay()
-  findLever(mine)
+  busy(false)
+  const text = await findLever(WORLD, p, async () => { await new Promise((done) => setTimeout(done)); return mine === ticket })
+  if (mine === ticket) leverText = lever.textContent = text
 }
 
 const evaluate = (p, n) => {
   const outcomes = simulateMany(WORLD, p, n)
   return { params: p, outcomes, s: summarise(WORLD, p, outcomes) }
 }
-// The smallest move of one slider that makes the goal 85% likely.
 let leverText = ''
-async function findLever(mine) {
-  leverText = lever.textContent = ''
-  if (!WORLD.lever || result.s.chance >= 0.85) return
-  const { param, direction, say } = WORLD.lever
-  const q = WORLD.params.find((x) => x.id === param)
-  const start = params[param]
-  const most = Math.floor(Math.abs((direction > 0 ? q.max : q.min) - start) / q.step + 1e-9)
-  const at_ = (k) => +(start + direction * k * q.step).toFixed(6)
-  const good = async (k) => {
-    await new Promise((r) => setTimeout(r))
-    return mine === ticket && evaluate({ ...params, [param]: at_(k) }, 500).s.chance >= 0.85
-  }
-  let [no, yes] = [0, most]
-  const possible = most > 0 && await good(most)
-  while (possible && yes - no > 1) { const mid = (no + yes) >> 1; if (await good(mid)) yes = mid; else no = mid }
-  if (mine !== ticket) return
-  leverText = lever.textContent = possible ? `To make the goal about 85% likely, ${say(at_(yes), params)}.` : `Changing “${q.label.toLowerCase()}” alone cannot make this goal 85% likely.`
-}
 
 const pct = (x) => (x > 0.99 && x < 1 ? 'over 99%' : x > 0 && x < 0.01 ? 'under 1%' : `${Math.round(100 * x)}%`)
 function draw() {
-  const { s } = result
+  const { s, params } = result
   hero.textContent = pct(s.chance)
-  heroNote.textContent = `chance of hitting the goal: ${show(goalParam, params[WORLD.goal])}`
+  heroNote.textContent = `chance of hitting the goal: ${goalText()}`
   verdict.textContent = WORLD.verdict(s, params)
   pin.textContent = pinned ? 'Unpin' : 'Pin to compare'
   change.textContent = pinned ? `${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}. Now: ${pct(s.chance)}, typically ${num(s.p50)}${spaced(WORLD.outcome.unit)}.` : ''
@@ -217,29 +208,44 @@ function draw() {
 
 function histogram() {
   const sets = [result, ...(pinned ? [pinned] : [])]
-  const ends = sets.flatMap((r) => [quantile(Float64Array.from(r.outcomes).sort(), 0.005), quantile(Float64Array.from(r.outcomes).sort(), 0.995)])
-  const goal = params[WORLD.goal]
-  let lo = Math.floor(Math.min(...ends))
-  let hi = Math.ceil(Math.max(...ends))
-  const step = Math.max(1, Math.ceil((hi - lo + 1) / 26))
-  const edge = lower ? goal + 1 : goal // a bin always starts at the goal, so no bar mixes hits and misses
-  lo = edge - Math.ceil((edge - lo) / step) * step
-  const count = Math.floor((hi - lo) / step) + 1
+  const goal = result.params[WORLD.goal]
+  const all = sets.flatMap((r) => r.outcomes)
+  const whole = all.every(Number.isInteger) && Number.isInteger(goal)
+  const ends = sets.flatMap((r) => { const o = Float64Array.from(r.outcomes).sort(); return [quantile(o, 0.005), quantile(o, 0.995)] })
+  const range = Math.max(...ends) - Math.min(...ends) || 1
+  const unit = 10 ** Math.floor(Math.log10(range / 24))
+  let step = unit * [1, 2, 5, 10].find((k) => (unit * k * 24) >= range)
+  if (whole) step = Math.max(1, Math.round(step))
+  // Bins are counted from the goal, so no bar mixes hits and misses.
+  const slot = (x) => (lower ? Math.ceil((x - goal) / step - 1e-9) : Math.floor((x - goal) / step + 1e-9))
+  const met = (i) => (lower ? i <= 0 : i >= 0)
+  const hits = (x) => (lower ? x <= goal : x >= goal)
+  let [first, final] = [slot(Math.min(...ends)), slot(Math.max(...ends))]
+  const other = lower ? 1 : -1
+  if (all.some(hits)) { first = Math.min(first, 0); final = Math.max(final, 0) }
+  if (all.some((x) => !hits(x))) { first = Math.min(first, other); final = Math.max(final, other) }
+  const count = final - first + 1
   const bins = sets.map((r) => {
     const b = new Array(count).fill(0)
-    for (const x of r.outcomes) b[Math.min(count - 1, Math.max(0, Math.floor((x - lo) / step)))]++
+    for (const x of r.outcomes) b[Math.min(final, Math.max(first, slot(x))) - first] += RUNS / r.outcomes.length
     return b
   })
+  const places = Math.max(0, -Math.floor(Math.log10(step) + 1e-9))
+  const from = (i) => goal + (first + i - (lower ? 1 : 0)) * step
   const W = Math.max(260, chart.clientWidth || 560)
   const [H, base] = [214, 176]
-  if (pinned) bins[1] = bins[1].map((n) => (n * RUNS) / pinned.outcomes.length)
   const top = Math.max(...bins.flat())
   const w = W / count
   const y = (n) => base - (n / top) * (base - 24)
-  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${WORLD.outcome.label}: 8 of 10 runs fall between ${num(result.s.p10)} and ${num(result.s.p90)}` })
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${WORLD.outcome.label}: ${pct(result.s.chance)} of runs hit the goal, and 8 of 10 fall between ${num(result.s.p10)} and ${num(result.s.p90)}` })
   root.append(svg('line', { x1: 0, x2: W, y1: base, y2: base, stroke: 'var(--axis)' }))
-  const name = (i) => (step === 1 ? num(lo + i) : `${num(lo + i * step)} to ${num(lo + (i + 1) * step - 1)}`)
-  const meets = (i) => (lower ? lo + i * step < edge : lo + i * step >= edge)
+  const name = (i) => {
+    const [a, b] = whole ? (lower ? [from(i) + 1, from(i) + step] : [from(i), from(i) + step - 1]) : [from(i), from(i) + step]
+    if (i === count - 1 && all.some((x) => slot(x) > final)) return `${plain(a, places)} or more`
+    if (i === 0 && all.some((x) => slot(x) < first)) return `${plain(b, places)} or less`
+    return a === b ? plain(a, places) : `${plain(a, places)} to ${plain(b, places)}`
+  }
+  const meets = (i) => met(first + i)
   bins[0].forEach((n, i) => {
     if (n) {
       const h = base - y(n)
@@ -247,16 +253,16 @@ function histogram() {
       const [x0, x1] = [i * w + 1, (i + 1) * w - 1]
       root.append(svg('path', { d: `M${x0} ${base}V${y(n) + r}Q${x0} ${y(n)} ${x0 + r} ${y(n)}H${x1 - r}Q${x1} ${y(n)} ${x1} ${y(n) + r}V${base}Z`, fill: meets(i) ? 'var(--main)' : 'var(--muted)' }))
     }
-    if (i % Math.ceil((count * 46) / W) === 0) root.append(svg('text', { x: i * w + w / 2, y: base + 18, 'text-anchor': 'middle' }, num(lo + i * step)))
+    if (i % Math.ceil((count * 46) / W) === 0) root.append(svg('text', { x: i * w + w / 2, y: base + 18, 'text-anchor': 'middle' }, plain(whole && lower ? from(i) + 1 : from(i), places)))
   })
   if (pinned) {
     const d = bins[1].map((n, i) => `${i ? 'L' : 'M'}${i * w} ${y(n)}H${(i + 1) * w}`).join('')
     root.append(svg('path', { d, fill: 'none', stroke: 'var(--before)', 'stroke-width': 2 }))
   }
-  const gx = ((lower ? goal + 1 : goal) - lo) * (w / step)
+  const gx = ((lower ? 1 : 0) - first) * w
   if (gx >= 0 && gx <= W) {
     root.append(svg('line', { x1: gx, x2: gx, y1: 12, y2: base, stroke: 'var(--ink)', 'stroke-dasharray': '4 4' }))
-    root.append(svg('text', { x: gx + (gx > W * 0.75 ? -6 : 6), y: 14, 'text-anchor': gx > W * 0.75 ? 'end' : 'start', style: 'fill:var(--ink);font-weight:700' }, `Goal ${num(goal)}`))
+    root.append(svg('text', { x: gx + (gx > W * 0.75 ? -6 : 6), y: 14, 'text-anchor': gx > W * 0.75 ? 'end' : 'start', style: 'fill:var(--ink);font-weight:700' }, `Goal ${plain(goal, 2)}`))
   }
   bins[0].forEach((n, i) => {
     const hit = svg('rect', { x: i * w, y: 0, width: w, height: base, fill: 'transparent' })
@@ -285,7 +291,7 @@ let playing = !calm
 const LENGTH = 16 // seconds
 function replay() {
   for (const b of moods.children) b.setAttribute('aria-pressed', String(b.dataset.mood === mood))
-  const r = runOne(WORLD, params, result.s.replay[mood], true)
+  const r = runOne(WORLD, result.params, result.s.replay[mood], true)
   let events = r.events.slice().sort((a, b) => a.t - b.t)
   let each = r.each ?? 1
   const ids = new Set(events.map((e) => e.id))
@@ -303,7 +309,7 @@ function replay() {
     count[e.at] = (count[e.at] ?? 0) + 1
     most[e.at] = Math.max(most[e.at] ?? 0, count[e.at])
   }
-  film = { events, most, each, end: r.end, outcome: r.outcome, pos: new Map() }
+  film = { events, most, each, end: r.end, outcome: r.outcome, goal: result.params[WORLD.goal], pos: new Map() }
   at = calm ? 1 : 0
   setPlaying(!calm)
   stage.setAttribute('aria-label', `${mood} run: ${WORLD.outcome.label} ${num(r.outcome)}`)
@@ -420,8 +426,9 @@ function frame(now) {
   pieces.sort((a, b) => a[0].y - b[0].y)
   for (const [p, size, color, faded] of pieces) piece(p.x, p.y + size * 0.35, size, Math.sin(p.hop * Math.PI) * 26, color, faded)
   if (at >= 1) {
-    const hit = lower ? film.outcome <= params[WORLD.goal] : film.outcome >= params[WORLD.goal]
-    const text = `${hit ? 'Goal hit' : 'Goal missed'}: ${num(film.outcome)}${spaced(WORLD.outcome.unit)}`
+    const hit = lower ? film.outcome <= film.goal : film.outcome >= film.goal
+    const close = film.outcome !== film.goal && num(film.outcome) === num(film.goal)
+    const text = `${hit ? 'Goal hit' : 'Goal missed'}: ${close ? plain(film.outcome, digits + 1) : num(film.outcome)}${spaced(WORLD.outcome.unit)}`
     ctx.font = '800 17px ui-rounded, system-ui'
     ctx.textAlign = 'center'
     const w = ctx.measureText(text).width + 32
