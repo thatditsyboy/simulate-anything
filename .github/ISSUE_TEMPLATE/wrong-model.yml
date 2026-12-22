@@ -1,0 +1,12 @@
+name: The model is wrong
+description: A result, assumption or default that does not hold up
+labels: [model]
+body:
+  - type: input
+    id: world
+    attributes: { label: Which world?, description: "Paste the link from the Copy link button if you can." }
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes: { label: "What does it say, and what should it say?" }
+    validations: { required: true }

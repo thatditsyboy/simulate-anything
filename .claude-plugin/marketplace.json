@@ -1,0 +1,7 @@
+{
+  "name": "thatditsyboy-simulate-anything",
+  "owner": { "name": "Abhishek Sarkar" },
+  "plugins": [
+    { "name": "simulate-anything", "source": "./", "description": "Turn a decision into a playable simulation" }
+  ]
+}

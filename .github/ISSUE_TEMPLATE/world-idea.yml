@@ -1,0 +1,15 @@
+name: World idea
+description: Suggest a decision worth simulating
+labels: [world idea]
+body:
+  - type: input
+    id: question
+    attributes: { label: The question, placeholder: "What if we open a second counter?" }
+    validations: { required: true }
+  - type: textarea
+    id: inputs
+    attributes: { label: What numbers would the person really have? }
+    validations: { required: true }
+  - type: textarea
+    id: known
+    attributes: { label: A known answer to test against, description: "A formula, a paper, or a case you can work out by hand. Leave it empty if you do not have one." }

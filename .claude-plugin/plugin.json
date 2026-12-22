@@ -1,0 +1,8 @@
+{
+  "name": "simulate-anything",
+  "description": "Turn a decision into a playable simulation",
+  "author": { "name": "Abhishek Sarkar" },
+  "homepage": "https://github.com/thatditsyboy/simulate-anything",
+  "repository": "https://github.com/thatditsyboy/simulate-anything",
+  "license": "MIT"
+}

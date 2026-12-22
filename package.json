@@ -1,0 +1,14 @@
+{
+  "name": "simulate-anything",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Describe a decision, get a playable simulation of it.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node skills/simulate-anything/scripts/build.mjs",
+    "check": "node skills/simulate-anything/scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

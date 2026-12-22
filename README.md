@@ -1,0 +1,65 @@
+# Simulate Anything
+
+**Ask your AI a what-if question. Get a small world you can play with.**
+
+![A backlog moves to done, week by week, under a chart of 1,000 possible ship dates](.github/assets/demo.gif)
+
+```sh
+npx skills add thatditsyboy/simulate-anything
+```
+
+Then ask, in plain words:
+
+> We have 62 items left and finished 4, 6, 3, 7, 5, 2, 6 and 5 in the last eight weeks. Can we promise week 14? Simulate it.
+
+You get one HTML file. Drag the sliders, watch a bad week happen, and paste the
+summary into your roadmap review.
+
+## Try these
+
+| Question | Who asks it | Open |
+|---|---|---|
+| **When will we really ship?** | Product and project managers | [`ship-date.html`](examples/ship-date.html) |
+| **What if we cut signup steps?** | Growth teams | [`signup-funnel.html`](examples/signup-funnel.html) |
+| **Will support survive launch day?** | Support and operations | [`support-launch.html`](examples/support-launch.html) |
+
+Download a file and open it in a browser. There is nothing to install and it
+makes no network requests.
+
+## Why not just ask the AI for a number?
+
+Because one number hides the risk. Here you get:
+
+- **A range.** A thousand runs, and the chance of hitting your goal.
+- **The real run.** The animation replays one of those thousand runs. Pick the
+  unlucky one and see where it goes wrong.
+- **What it assumes and what it leaves out,** printed on every page.
+- **Known answers.** Every world is tested against at least one result worked
+  out independently, such as the Erlang C queue formula.
+- **Compare.** Pin today's plan, move a slider, see both.
+
+It is a model, not a promise. It is only as good as the numbers you give it.
+
+## Works with
+
+Any agent that reads [Agent Skills](https://agentskills.io), including Claude
+Code, Codex and Cursor. Needs Node 20 or newer to build a page.
+
+As a Claude Code plugin:
+
+```sh
+claude plugin marketplace add thatditsyboy/simulate-anything
+claude plugin install simulate-anything@thatditsyboy-simulate-anything
+```
+
+## Add your own world
+
+A world is one file: some sliders, one `simulate` function and a known answer to
+test it against. The stage, the chart and the sharing come free.
+
+Worlds we would love: pricing change, A/B test length, incident on-call load,
+cloud bill, hiring plan, clinic waiting room, airport security, wedding buffet.
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+MIT
