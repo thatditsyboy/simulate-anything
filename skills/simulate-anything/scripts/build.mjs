@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Turns a world into one HTML file with nothing to download.
-//   node scripts/build.mjs                         every world, into ./examples/
-//   node scripts/build.mjs path/to/world.js -o out.html [--set backlog=60 --set history=3,5,4]
-import { mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+//   node scripts/build.mjs path/to/world.js -o out.html [--set backlog=60 --set history=3,5,4] [--open]
+//   node scripts/build.mjs                         every bundled world and a gallery, into ./docs/
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { defaults, findLever, parseSetting, simulateMany, summarise } from '../runtime/sim.js'
@@ -38,6 +39,7 @@ export async function build(file, preset = {}) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>${html(world.title)}</title>
 <meta name="description" content="${html(world.pitch)}">
+<meta name="claude:search" content="${html(`${world.title} ${world.pitch} A playable what-if simulation with sliders and a chart of 1,000 runs.`)}">
 <style>
 ${text('runtime/app.css')}</style>
 </head>
@@ -49,6 +51,48 @@ ${script}
 </html>
 `
 }
+
+export const gallery = (worlds) => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulate Anything</title>
+<meta name="description" content="Ask your AI a what-if question. Get a small world you can play with.">
+<meta property="og:title" content="Simulate Anything">
+<meta property="og:description" content="Ask your AI a what-if question. Get a small world you can play with.">
+<meta property="og:image" content="https://thatditsyboy.github.io/simulate-anything/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+${text('runtime/app.css')}
+.lead{font-size:19px;max-width:38em;margin:10px 0 28px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.worlds img{width:calc(100% + 32px);height:auto;margin:-16px -16px 6px;border-radius:15px 15px 0 0;display:block}
+.worlds a{display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none;min-height:190px}
+.worlds a:hover{border-color:var(--ink)}
+.worlds strong{font-size:23px;line-height:1.15;letter-spacing:-.01em}
+.worlds span:last-child{margin-top:auto;font-weight:700;color:var(--main)}
+pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px}
+.more{margin-top:32px}
+.more a{color:var(--main)}
+</style>
+</head>
+<body>
+<main>
+<h1>Ask a what-if question.<br>Play with the answer.</h1>
+<p class="lead">Each of these runs a plan 1,000 times and shows how it could go. Pick one, then change the numbers to yours.</p>
+<div class="worlds">
+${worlds.map((w) => `<a class="panel" href="${html(w.id)}.html">${existsSync(resolve('docs', `${w.id}.png`)) ? `<img src="${html(w.id)}.png" alt="" width="640" height="290">` : ''}<span class="soft">${html(w.domain)}</span><strong>${html(w.title)}</strong><span>${html(w.pitch)}</span><span>Play</span></a>`).join('\n')}
+</div>
+<section class="more">
+<h2>Make your own from your AI chat</h2>
+<pre>npx skills add thatditsyboy/simulate-anything</pre>
+<p>Then ask: “What if we launch two weeks later? Simulate it.” <a href="https://github.com/thatditsyboy/simulate-anything">Source and guide on GitHub</a></p>
+</section>
+</main>
+</body>
+</html>
+`
 
 /** What an agent needs to report, for the settings that were chosen. */
 async function report(file, preset) {
@@ -76,22 +120,32 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
   const preset = {}
   let out
   let file
+  let open = false
   try {
     while (args.length) {
       const a = args.shift()
       if (a === '-o') out = args.shift()
+      else if (a === '--open') open = true
       else if (a === '--set') { const [k, ...v] = (args.shift() ?? '').split('='); preset[k] = v.join('=') }
       else if (a.startsWith('-')) throw new Error(`unknown option ${a}`)
       else file = a
     }
-    if (!file && (out || Object.keys(preset).length)) throw new Error('name the world.js file to build')
-    const jobs = file ? [[file, out ?? 'simulation.html']] : readdirSync(resolve(home, 'worlds')).filter((d) => !d.startsWith('.')).map((d) => [resolve(home, 'worlds', d, 'world.js'), resolve('examples', `${d}.html`)])
+    if (!file && (out || open || Object.keys(preset).length)) throw new Error('name the world.js file to build')
+    const jobs = file ? [[file, out ?? 'simulation.html']] : readdirSync(resolve(home, 'worlds')).filter((d) => !d.startsWith('.')).map((d) => [resolve(home, 'worlds', d, 'world.js'), resolve('docs', `${d}.html`)])
     for (const [from, to] of jobs) {
       const page = await build(from, preset)
       mkdirSync(dirname(resolve(to)), { recursive: true })
       writeFileSync(to, page)
       console.log(`${resolve(to)}  ${Math.round(page.length / 1024)} KB`)
       if (file) await report(from, preset)
+      if (open) {
+        const [cmd, ...rest] = process.platform === 'darwin' ? ['open'] : process.platform === 'win32' ? ['cmd', '/c', 'start', ''] : ['xdg-open']
+        spawn(cmd, [...rest, resolve(to)], { detached: true, stdio: 'ignore' }).on('error', () => console.log('Could not open a browser. Open the file yourself.')).unref()
+      }
+    }
+    if (!file) {
+      const worlds = await Promise.all(jobs.map(async ([from]) => (await import(pathToFileURL(from))).default))
+      writeFileSync(resolve('docs', 'index.html'), gallery(worlds))
     }
   } catch (e) {
     console.error(`Not built: ${e.message}`)

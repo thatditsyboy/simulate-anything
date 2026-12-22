@@ -6,16 +6,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Can we raise the price?</title>
 <meta name="description" content="Shows how many customers you can lose before a price rise costs you money.">
+<meta name="claude:search" content="Can we raise the price? Shows how many customers you can lose before a price rise costs you money. A playable what-if simulation with sliders and a chart of 1,000 runs.">
 <style>
 :root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--soft:#666;--line:#e7e7e7;--axis:#c2c2c2;--main:#257de0;--before:#f47230;--muted:#c2c2c2;--sky:#e4effb;--slab:#fff;--side:#b6d5f8;--good:#0aac23;--goodtext:#006c10}
-@media(prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}}
+:root[data-theme=dark]{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
 main{max-width:1240px;margin:auto;padding:20px 24px 40px}
 header{display:flex;gap:12px 24px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
 h1{font-size:clamp(26px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h2{font-size:15px;margin:0 0 10px}
-button{font:inherit;font-weight:600;min-height:38px;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:10px;padding:6px 14px;cursor:pointer}
+button{font:inherit;font-weight:600;min-height:44px;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:10px;padding:6px 14px;cursor:pointer}
 button:hover{border-color:var(--ink)}
 button[aria-pressed=true],button.primary{background:var(--ink);color:var(--page);border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--main);outline-offset:2px}
@@ -35,7 +38,7 @@ canvas{display:block;width:100%;background:var(--sky)}
 .field{margin-bottom:12px}
 .field label{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .field output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--main)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--main)}
 input[type=text]{width:100%;font:inherit;padding:7px 10px;margin-top:4px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
 input[aria-invalid=true]{border-color:#dc3c3d}
 .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:16px}
@@ -246,6 +249,10 @@ const PRESET = {}
 // The page: one replayed run on the stage, a thousand runs in the chart.
 // Expects WORLD, PRESET (settings chosen at build time) and the functions from sim.js in scope.
 const RUNS = 1000
+// The page as it was built, before anything is drawn. "Save a copy" writes this back with new settings.
+const ORIGINAL = document.documentElement.outerHTML
+// Inside a host's frame (a Claude artifact, a preview pane) links and downloads usually do not work.
+const framed = (() => { try { return window.top !== window.self } catch { return true } })()
 const $ = (id) => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props)
@@ -362,7 +369,17 @@ const slack = el('button', { textContent: 'Copy summary', className: 'primary' }
 slack.onclick = () => copy(slack, summaryText())
 const share = el('button', { textContent: 'Copy link' })
 share.onclick = () => copy(share, link())
-share.hidden = location.protocol === 'file:' // the link would only work on this computer
+share.hidden = framed || !/^https?:$/.test(location.protocol) // elsewhere the link would open for nobody else
+const save = el('button', { textContent: 'Save a copy' })
+save.hidden = framed
+save.onclick = () => {
+  const settings = Object.fromEntries(Object.entries(result.params).filter(([k]) => !examples.has(k)))
+  const json = JSON.stringify(settings).replaceAll('<', '\\u003c')
+  const page = `<!doctype html>\n${ORIGINAL.replace(/^const PRESET = .*$/m, () => `const PRESET = ${json}`)}\n</body>\n</html>\n`
+  const a = el('a', { href: URL.createObjectURL(new Blob([page], { type: 'text/html' })), download: `${WORLD.id}.html` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
 
 let answer
 const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
@@ -387,7 +404,7 @@ checkButton.onclick = async () => {
 const details = el('details', {}, el('summary', { textContent: 'Show the numbers' }), el('div', { id: 'table' }))
 const tip = el('div', { id: 'tip' })
 document.body.append(el('main', {},
-  el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, share, slack)),
+  el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
   el('div', { className: 'grid' },
     el('div', {},
       el('section', { className: 'panel stage' }, stage, el('div', { className: 'row bar' }, play, scrub, clock, moods)),
@@ -403,7 +420,7 @@ document.body.append(el('main', {},
 // ---- running ---------------------------------------------------------------------------
 let ticket = 0
 let timer = 0
-const busy = (on) => { for (const b of [pin, slack, share]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
+const busy = (on) => { for (const b of [pin, slack, share, save]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
 const later = () => { ticket++; busy(true); clearTimeout(timer); timer = setTimeout(run, 90) }
 async function run() {
   const mine = ++ticket
@@ -425,7 +442,7 @@ async function run() {
     const same = Object.keys(WORLD.baseline.params).every((k) => base[k] === p[k])
     pinned = same ? null : evaluate(base, 400)
   }
-  try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
+  if (!framed) try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
   leverText = lever.textContent = ''
   draw()
   replay()
@@ -570,6 +587,7 @@ const readInk = () => {
   for (const k of ['main', 'before', 'muted', 'good', 'slab', 'side', 'ink', 'soft', 'sky', 'axis', 'page']) ink[k] = s.getPropertyValue(`--${k}`).trim()
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readInk)
+new MutationObserver(readInk).observe(document.documentElement, { attributeFilter: ['data-theme'] })
 readInk()
 
 function place(width) {
@@ -687,6 +705,21 @@ function frame(now) {
 }
 
 addEventListener('resize', () => result && histogram())
+// Claude reloads an open artifact when it is republished. Keep what the viewer had set.
+const hot = window.claude?.hot
+hot?.snapshot?.(() => ({ params, checked: WORLD.params.map((p) => p.id).filter((id) => !examples.has(id)) }))
+hot?.ready?.((kept) => {
+  if (!kept?.checked) return
+  for (const p of WORLD.params) {
+    const v = kept.checked.includes(p.id) ? parseSetting(p, kept.params?.[p.id]) : null
+    if (v === null) continue
+    params = { ...params, [p.id]: v }
+    examples.delete(p.id)
+    $(`p-${p.id}`).value = p.type === 'list' ? v.join(', ') : v
+  }
+  sync()
+  later()
+})
 sync()
 run()
 requestAnimationFrame(frame)

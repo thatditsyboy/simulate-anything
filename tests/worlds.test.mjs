@@ -47,9 +47,9 @@ test('quantile uses the nearest rank', () => {
 
 for (const id of worldIds()) {
   test(`world: ${id}`, async () => assert.deepEqual((await checkWorld(id)).problems, []))
-  test(`example is up to date: ${id}`, async () => {
+  test(`page is up to date: ${id}`, async () => {
     const page = await build(fileURLToPath(new URL(`../skills/simulate-anything/worlds/${id}/world.js`, import.meta.url)))
-    assert.equal(readFileSync(new URL(`../examples/${id}.html`, import.meta.url), 'utf8'), page, 'run: npm run build')
+    assert.equal(readFileSync(new URL(`../docs/${id}.html`, import.meta.url), 'utf8'), page, 'run: npm run build')
     assert.ok(!/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(page), 'a page must not point at the network')
   })
 }

@@ -1,6 +1,10 @@
 // The page: one replayed run on the stage, a thousand runs in the chart.
 // Expects WORLD, PRESET (settings chosen at build time) and the functions from sim.js in scope.
 const RUNS = 1000
+// The page as it was built, before anything is drawn. "Save a copy" writes this back with new settings.
+const ORIGINAL = document.documentElement.outerHTML
+// Inside a host's frame (a Claude artifact, a preview pane) links and downloads usually do not work.
+const framed = (() => { try { return window.top !== window.self } catch { return true } })()
 const $ = (id) => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props)
@@ -117,7 +121,17 @@ const slack = el('button', { textContent: 'Copy summary', className: 'primary' }
 slack.onclick = () => copy(slack, summaryText())
 const share = el('button', { textContent: 'Copy link' })
 share.onclick = () => copy(share, link())
-share.hidden = location.protocol === 'file:' // the link would only work on this computer
+share.hidden = framed || !/^https?:$/.test(location.protocol) // elsewhere the link would open for nobody else
+const save = el('button', { textContent: 'Save a copy' })
+save.hidden = framed
+save.onclick = () => {
+  const settings = Object.fromEntries(Object.entries(result.params).filter(([k]) => !examples.has(k)))
+  const json = JSON.stringify(settings).replaceAll('<', '\\u003c')
+  const page = `<!doctype html>\n${ORIGINAL.replace(/^const PRESET = .*$/m, () => `const PRESET = ${json}`)}\n</body>\n</html>\n`
+  const a = el('a', { href: URL.createObjectURL(new Blob([page], { type: 'text/html' })), download: `${WORLD.id}.html` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
 
 let answer
 const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
@@ -142,7 +156,7 @@ checkButton.onclick = async () => {
 const details = el('details', {}, el('summary', { textContent: 'Show the numbers' }), el('div', { id: 'table' }))
 const tip = el('div', { id: 'tip' })
 document.body.append(el('main', {},
-  el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, share, slack)),
+  el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
   el('div', { className: 'grid' },
     el('div', {},
       el('section', { className: 'panel stage' }, stage, el('div', { className: 'row bar' }, play, scrub, clock, moods)),
@@ -158,7 +172,7 @@ document.body.append(el('main', {},
 // ---- running ---------------------------------------------------------------------------
 let ticket = 0
 let timer = 0
-const busy = (on) => { for (const b of [pin, slack, share]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
+const busy = (on) => { for (const b of [pin, slack, share, save]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
 const later = () => { ticket++; busy(true); clearTimeout(timer); timer = setTimeout(run, 90) }
 async function run() {
   const mine = ++ticket
@@ -180,7 +194,7 @@ async function run() {
     const same = Object.keys(WORLD.baseline.params).every((k) => base[k] === p[k])
     pinned = same ? null : evaluate(base, 400)
   }
-  try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
+  if (!framed) try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
   leverText = lever.textContent = ''
   draw()
   replay()
@@ -325,6 +339,7 @@ const readInk = () => {
   for (const k of ['main', 'before', 'muted', 'good', 'slab', 'side', 'ink', 'soft', 'sky', 'axis', 'page']) ink[k] = s.getPropertyValue(`--${k}`).trim()
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readInk)
+new MutationObserver(readInk).observe(document.documentElement, { attributeFilter: ['data-theme'] })
 readInk()
 
 function place(width) {
@@ -442,6 +457,21 @@ function frame(now) {
 }
 
 addEventListener('resize', () => result && histogram())
+// Claude reloads an open artifact when it is republished. Keep what the viewer had set.
+const hot = window.claude?.hot
+hot?.snapshot?.(() => ({ params, checked: WORLD.params.map((p) => p.id).filter((id) => !examples.has(id)) }))
+hot?.ready?.((kept) => {
+  if (!kept?.checked) return
+  for (const p of WORLD.params) {
+    const v = kept.checked.includes(p.id) ? parseSetting(p, kept.params?.[p.id]) : null
+    if (v === null) continue
+    params = { ...params, [p.id]: v }
+    examples.delete(p.id)
+    $(`p-${p.id}`).value = p.type === 'list' ? v.join(', ') : v
+  }
+  sync()
+  later()
+})
 sync()
 run()
 requestAnimationFrame(frame)

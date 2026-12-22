@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>Will support survive launch day?</title>
-<meta name="description" content="For live chat and phone: finds how many people you need before the queue gets away from you.">
+<title>When will we really ship?</title>
+<meta name="description" content="Replays your own past weeks a thousand times to forecast a date.">
+<meta name="claude:search" content="When will we really ship? Replays your own past weeks a thousand times to forecast a date. A playable what-if simulation with sliders and a chart of 1,000 runs.">
 <style>
 :root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--soft:#666;--line:#e7e7e7;--axis:#c2c2c2;--main:#257de0;--before:#f47230;--muted:#c2c2c2;--sky:#e4effb;--slab:#fff;--side:#b6d5f8;--good:#0aac23;--goodtext:#006c10}
-@media(prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}}
+:root[data-theme=dark]{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
 main{max-width:1240px;margin:auto;padding:20px 24px 40px}
 header{display:flex;gap:12px 24px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
 h1{font-size:clamp(26px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h2{font-size:15px;margin:0 0 10px}
-button{font:inherit;font-weight:600;min-height:38px;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:10px;padding:6px 14px;cursor:pointer}
+button{font:inherit;font-weight:600;min-height:44px;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:10px;padding:6px 14px;cursor:pointer}
 button:hover{border-color:var(--ink)}
 button[aria-pressed=true],button.primary{background:var(--ink);color:var(--page);border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--main);outline-offset:2px}
@@ -35,7 +38,7 @@ canvas{display:block;width:100%;background:var(--sky)}
 .field{margin-bottom:12px}
 .field label{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .field output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--main)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--main)}
 input[type=text]{width:100%;font:inherit;padding:7px 10px;margin-top:4px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
 input[aria-invalid=true]{border-color:#dc3c3d}
 .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:16px}
@@ -178,79 +181,78 @@ async function findLever(world, params, pause = async () => true) {
 }
 
 const WORLD = (() => {
-// A first-come queue with impatient customers and a launch spike that fades.
+// Monte Carlo delivery forecast: replay the team's own past weeks until the backlog is empty.
+const HORIZON = 156
+
 return {
-  id: 'support-launch',
-  title: 'Will support survive launch day?',
-  pitch: 'For live chat and phone: finds how many people you need before the queue gets away from you.',
-  domain: 'Operations',
+  id: 'ship-date',
+  title: 'When will we really ship?',
+  pitch: 'Replays your own past weeks a thousand times to forecast a date.',
+  domain: 'Delivery',
   author: 'thatditsyboy',
-  piece: 'person',
-  goal: 'goal',
-  lever: { param: 'agents', direction: 1, say: (v) => `have ${v} people` },
-  outcome: { label: 'Customers answered in time', unit: '%', better: 'higher', digits: 0 },
+  piece: 'card',
+  goal: 'deadline',
+  lever: { param: 'backlog', direction: -1, say: (v, p) => `cut ${p.backlog - v} item${p.backlog - v === 1 ? '' : 's'}` },
+  outcome: { label: 'Weeks to finish', unit: 'weeks', better: 'lower', digits: 0, cap: HORIZON },
   params: [
-    { id: 'agents', label: 'People on support', min: 1, max: 40, step: 1, value: 7 },
-    { id: 'normal', label: 'Customers on a normal hour', min: 1, max: 120, step: 1, value: 20 },
-    { id: 'spike', label: 'Launch peak', min: 1, max: 10, step: 0.5, value: 3, unit: 'x normal' },
-    { id: 'fade', label: 'Hours for the spike to halve', min: 0.5, max: 12, step: 0.5, value: 2 },
-    { id: 'handle', label: 'Minutes to help one customer', min: 1, max: 60, step: 1, value: 10 },
-    { id: 'patience', label: 'Minutes people wait before leaving', min: 1, max: 120, step: 1, value: 15, help: 'An average. Some leave at once, some hang on.' },
-    { id: 'target', label: 'Answer within', min: 0, max: 30, step: 1, value: 3, unit: 'minutes' },
-    { id: 'hours', label: 'Hours open', min: 1, max: 24, step: 1, value: 8 },
-    { id: 'goal', label: 'Goal', min: 10, max: 100, step: 1, value: 80, unit: '% in time' },
+    { id: 'backlog', label: 'Items left', min: 5, max: 1000, step: 1, value: 40 },
+    { id: 'history', label: 'Items finished in each past week', type: 'list', of: 'weeks', value: [5, 3, 6, 2, 7, 4, 5, 0, 6, 4], help: 'Real counts, zeros included. Eight or more weeks is better.' },
+    { id: 'growth', label: 'Finished items that uncover another', min: 0, max: 60, step: 1, value: 15, unit: '%' },
+    { id: 'focus', label: 'Team time on this project', min: 10, max: 150, step: 5, value: 100, unit: '%', help: '100% is the same focus as in the past weeks.' },
+    { id: 'deadline', label: 'Promised date', min: 1, max: 60, step: 1, value: 11, unit: 'weeks' },
   ],
   stations: [
-    { id: 'queue', label: 'Waiting', tone: 'wait' },
-    { id: 'agent', label: 'Being helped' },
-    { id: 'solved', label: 'Helped', tone: 'good' },
-    { id: 'left', label: 'Gave up', tone: 'lost' },
+    { id: 'todo', label: 'To do' },
+    { id: 'doing', label: 'This week' },
+    { id: 'done', label: 'Done', tone: 'good' },
   ],
-  clock: (t) => `${Math.floor(t / 60)}h ${String(Math.floor(t % 60)).padStart(2, '0')}m after launch`,
+  clock: (t) => `Week ${Math.max(1, Math.ceil(t))}`,
   assumptions: [
-    'Customers arrive at random. The launch peak starts at minute zero and fades by half at a steady pace.',
-    'Help times vary widely around the average (exponential).',
-    'First come, first served. Anyone can help anyone. A customer who gives up counts as missed.',
-    'People still waiting at closing time are helped before anyone goes home.',
+    'The next weeks look like the past weeks you entered, drawn at random in any order.',
+    'Every item counts the same, whatever its size.',
+    'Uncovered work joins the same backlog and can uncover more work.',
   ],
-  missing: ['Email and tickets, which wait in a backlog instead of hanging up', 'Breaks, and people starting or finishing at different times', 'Customers who come back or write twice', 'Chats handled two or three at a time'],
-  verdict: (s, p) => `With ${p.agents} ${p.agents === 1 ? 'person' : 'people'}, a typical launch day answers ${Math.round(s.p50)}% within ${p.target} minutes. ${s.chance >= 0.8 ? 'You are covered.' : s.chance >= 0.4 ? 'One bad hour decides it.' : 'That is not enough.'}`,
+  missing: ['Holidays, sick leave and people joining or leaving', 'Blocked items and dependencies on other teams', 'Time from done to live'],
+  verdict: (s, p) => {
+    const date = s.p85 > HORIZON ? 'At this pace it may take more than three years.' : `85% likely by week ${s.p85}.`
+    if (p.history.length < 8) return `${date} That rests on only ${p.history.length} past week${p.history.length === 1 ? '' : 's'}, so treat it as a rough guess.`
+    if (s.chance >= 0.85) return `${date} Week ${p.deadline} is a date you can defend.`
+    return `${date} Week ${p.deadline} ${s.chance >= 0.5 ? 'is likelier than not, but far from safe.' : 'needs luck.'}`
+  },
   simulate(p, rng, { trace }) {
-    const minutes = p.hours * 60
-    const peak = (p.normal * p.spike) / 60
-    const free = new Float64Array(p.agents)
-    const events = trace ? [] : null
-    let total = 0
-    let inTime = 0
-    let waited = 0
-    let left = 0
-    for (let t = rng.exponential(1 / peak); t < minutes; t += rng.exponential(1 / peak)) {
-      const level = (1 + (p.spike - 1) * 0.5 ** (t / 60 / p.fade)) / p.spike
-      if (rng.next() >= level) continue
-      const id = total++
-      const patience = rng.exponential(p.patience)
-      const help = rng.exponential(p.handle)
-      let who = 0
-      for (let i = 1; i < free.length; i++) if (free[i] < free[who]) who = i
-      const begin = Math.max(t, free[who])
-      const wait = begin - t
-      if (trace) events.push({ t, id, at: 'queue' })
-      if (wait > 0) waited++
-      if (wait > patience) {
-        left++
-        if (trace) events.push({ t: t + patience, id, at: 'left' })
-        continue
+    let left = p.backlog
+    let carry = 0
+    let week = 0
+    let finished = 0
+    let nextId = p.backlog
+    const events = trace ? Array.from({ length: left }, (_, id) => ({ t: 0, id, at: 'todo' })) : null
+    const queue = trace ? events.map((e) => e.id) : null
+    while (left > 0 && week < HORIZON) {
+      const capacity = (rng.pick(p.history) * p.focus) / 100 + carry
+      const done = Math.min(left, Math.floor(capacity + 1e-9))
+      carry = done < left ? capacity - done : 0
+      const found = rng.binomial(done, p.growth / 100)
+      if (trace) {
+        const batch = queue.splice(0, done)
+        batch.forEach((id, i) => {
+          events.push({ t: week + 0.08 + (0.3 * i) / done, id, at: 'doing' })
+          events.push({ t: week + 0.5 + (0.45 * i) / done, id, at: 'done' })
+        })
+        for (let i = 0; i < found; i++) {
+          events.push({ t: week + 0.6 + 0.02 * i, id: nextId, at: 'todo', flag: true })
+          queue.push(nextId++)
+        }
       }
-      free[who] = begin + help
-      if (wait <= p.target) inTime++
-      if (trace) events.push({ t: begin, id, at: 'agent' }, { t: begin + help, id, at: 'solved' })
+      left += found - done
+      finished += done
+      week++
     }
-    return { outcome: total ? (100 * inTime) / total : 100, waited: total ? waited / total : 0, left: total ? left / total : 0, total, events, end: events?.reduce((m, e) => Math.max(m, e.t), minutes) }
+    return { outcome: left > 0 ? HORIZON + 1 : week, finished, events, end: week }
   },
   checks: [
-    { name: 'Erlang A, with hang-ups: 48 calls a minute, 1 minute each, 50 people, 2 minutes of patience. 3.1% give up', params: { agents: 50, normal: 2880, spike: 1, handle: 1, patience: 2, target: 0, hours: 20 }, runs: 6, measure: (r) => 100 * r.left, expected: 3.1, tolerance: 0.3 },
-    { name: 'Erlang C: 20 an hour, 12 minutes each, 5 people. 55.4% have to wait', params: { agents: 5, normal: 20, spike: 1, handle: 12, patience: 1e9, target: 2, hours: 2000 }, runs: 40, measure: (r) => 100 * r.waited, expected: 55.41, tolerance: 1 },
-    { name: 'Erlang C: the same queue answers 53.1% within 2 minutes', params: { agents: 5, normal: 20, spike: 1, handle: 12, patience: 1e9, target: 2, hours: 2000 }, runs: 40, measure: (r) => r.outcome, expected: 53.1, tolerance: 1 },
+    { name: 'Exact answer by convolution: 60 items are done by week 18 in 92.0% of futures', params: { backlog: 60, history: [3, 5, 2, 6, 4, 0, 5, 4, 3, 8], growth: 0, focus: 100 }, runs: 6000, measure: (r) => (r.outcome <= 18 ? 100 : 0), expected: 91.99, tolerance: 1.5 },
+    { name: 'Steady team, no surprises: 40 items at 5 a week is 8 weeks', params: { backlog: 40, history: [5], growth: 0, focus: 100 }, measure: (r) => r.outcome, expected: 8, tolerance: 0 },
+    { name: 'Uncovered work follows the geometric series: 40 / (1 - 0.2) = 50 items', params: { backlog: 40, history: [5], growth: 20, focus: 100 }, measure: (r) => r.finished, expected: 50, tolerance: 0.6 },
   ],
 }
 
@@ -259,6 +261,10 @@ const PRESET = {}
 // The page: one replayed run on the stage, a thousand runs in the chart.
 // Expects WORLD, PRESET (settings chosen at build time) and the functions from sim.js in scope.
 const RUNS = 1000
+// The page as it was built, before anything is drawn. "Save a copy" writes this back with new settings.
+const ORIGINAL = document.documentElement.outerHTML
+// Inside a host's frame (a Claude artifact, a preview pane) links and downloads usually do not work.
+const framed = (() => { try { return window.top !== window.self } catch { return true } })()
 const $ = (id) => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props)
@@ -375,7 +381,17 @@ const slack = el('button', { textContent: 'Copy summary', className: 'primary' }
 slack.onclick = () => copy(slack, summaryText())
 const share = el('button', { textContent: 'Copy link' })
 share.onclick = () => copy(share, link())
-share.hidden = location.protocol === 'file:' // the link would only work on this computer
+share.hidden = framed || !/^https?:$/.test(location.protocol) // elsewhere the link would open for nobody else
+const save = el('button', { textContent: 'Save a copy' })
+save.hidden = framed
+save.onclick = () => {
+  const settings = Object.fromEntries(Object.entries(result.params).filter(([k]) => !examples.has(k)))
+  const json = JSON.stringify(settings).replaceAll('<', '\\u003c')
+  const page = `<!doctype html>\n${ORIGINAL.replace(/^const PRESET = .*$/m, () => `const PRESET = ${json}`)}\n</body>\n</html>\n`
+  const a = el('a', { href: URL.createObjectURL(new Blob([page], { type: 'text/html' })), download: `${WORLD.id}.html` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
 
 let answer
 const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
@@ -400,7 +416,7 @@ checkButton.onclick = async () => {
 const details = el('details', {}, el('summary', { textContent: 'Show the numbers' }), el('div', { id: 'table' }))
 const tip = el('div', { id: 'tip' })
 document.body.append(el('main', {},
-  el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, share, slack)),
+  el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
   el('div', { className: 'grid' },
     el('div', {},
       el('section', { className: 'panel stage' }, stage, el('div', { className: 'row bar' }, play, scrub, clock, moods)),
@@ -416,7 +432,7 @@ document.body.append(el('main', {},
 // ---- running ---------------------------------------------------------------------------
 let ticket = 0
 let timer = 0
-const busy = (on) => { for (const b of [pin, slack, share]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
+const busy = (on) => { for (const b of [pin, slack, share, save]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
 const later = () => { ticket++; busy(true); clearTimeout(timer); timer = setTimeout(run, 90) }
 async function run() {
   const mine = ++ticket
@@ -438,7 +454,7 @@ async function run() {
     const same = Object.keys(WORLD.baseline.params).every((k) => base[k] === p[k])
     pinned = same ? null : evaluate(base, 400)
   }
-  try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
+  if (!framed) try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
   leverText = lever.textContent = ''
   draw()
   replay()
@@ -583,6 +599,7 @@ const readInk = () => {
   for (const k of ['main', 'before', 'muted', 'good', 'slab', 'side', 'ink', 'soft', 'sky', 'axis', 'page']) ink[k] = s.getPropertyValue(`--${k}`).trim()
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readInk)
+new MutationObserver(readInk).observe(document.documentElement, { attributeFilter: ['data-theme'] })
 readInk()
 
 function place(width) {
@@ -700,6 +717,21 @@ function frame(now) {
 }
 
 addEventListener('resize', () => result && histogram())
+// Claude reloads an open artifact when it is republished. Keep what the viewer had set.
+const hot = window.claude?.hot
+hot?.snapshot?.(() => ({ params, checked: WORLD.params.map((p) => p.id).filter((id) => !examples.has(id)) }))
+hot?.ready?.((kept) => {
+  if (!kept?.checked) return
+  for (const p of WORLD.params) {
+    const v = kept.checked.includes(p.id) ? parseSetting(p, kept.params?.[p.id]) : null
+    if (v === null) continue
+    params = { ...params, [p.id]: v }
+    examples.delete(p.id)
+    $(`p-${p.id}`).value = p.type === 'list' ? v.join(', ') : v
+  }
+  sync()
+  later()
+})
 sync()
 run()
 requestAnimationFrame(frame)

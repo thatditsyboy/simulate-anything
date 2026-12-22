@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulate Anything</title>
+<meta name="description" content="Ask your AI a what-if question. Get a small world you can play with.">
+<meta property="og:title" content="Simulate Anything">
+<meta property="og:description" content="Ask your AI a what-if question. Get a small world you can play with.">
+<meta property="og:image" content="https://thatditsyboy.github.io/simulate-anything/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--soft:#666;--line:#e7e7e7;--axis:#c2c2c2;--main:#257de0;--before:#f47230;--muted:#c2c2c2;--sky:#e4effb;--slab:#fff;--side:#b6d5f8;--good:#0aac23;--goodtext:#006c10}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}}
+:root[data-theme=dark]{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:20px 24px 40px}
+header{display:flex;gap:12px 24px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:15px;margin:0 0 10px}
+button{font:inherit;font-weight:600;min-height:44px;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true],button.primary{background:var(--ink);color:var(--page);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.guess{color:var(--soft);font-size:13px;font-weight:600;margin:2px 0 0}.guess::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--before);margin-right:6px}p.guess{margin-bottom:12px}[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stage{padding:0;overflow:hidden}
+canvas{display:block;width:100%;background:var(--sky)}
+.bar{padding:10px 14px;justify-content:space-between}
+.bar input{flex:1;min-width:110px}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;min-width:9em}
+.hero{font-size:clamp(44px,6vw,64px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.answer{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2fr);gap:24px;margin-top:16px}
+.verdict{font-size:17px;margin:10px 0 0}
+.soft{color:var(--soft);font-size:13px}
+.field{margin-bottom:12px}
+.field label{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.field output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--main)}
+input[type=text]{width:100%;font:inherit;padding:7px 10px;margin-top:4px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
+input[aria-invalid=true]{border-color:#dc3c3d}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:16px}
+ul{margin:0;padding-left:18px}li{margin-bottom:6px}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--soft);font-size:12px}
+.key{display:inline-flex;align-items:center;gap:6px;margin-right:14px}.key i{width:12px;height:12px;border-radius:3px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--page);padding:6px 10px;border-radius:8px;font-size:13px;opacity:0;z-index:2}
+table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}td,th{padding:3px 14px 3px 0;text-align:left;font-size:13px}
+@media(max-width:900px){main{padding:16px 14px 32px}.grid,.answer,.notes{grid-template-columns:minmax(0,1fr)}}
+
+.lead{font-size:19px;max-width:38em;margin:10px 0 28px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.worlds img{width:calc(100% + 32px);height:auto;margin:-16px -16px 6px;border-radius:15px 15px 0 0;display:block}
+.worlds a{display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none;min-height:190px}
+.worlds a:hover{border-color:var(--ink)}
+.worlds strong{font-size:23px;line-height:1.15;letter-spacing:-.01em}
+.worlds span:last-child{margin-top:auto;font-weight:700;color:var(--main)}
+pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px}
+.more{margin-top:32px}
+.more a{color:var(--main)}
+</style>
+</head>
+<body>
+<main>
+<h1>Ask a what-if question.<br>Play with the answer.</h1>
+<p class="lead">Each of these runs a plan 1,000 times and shows how it could go. Pick one, then change the numbers to yours.</p>
+<div class="worlds">
+<a class="panel" href="price-rise.html"><img src="price-rise.png" alt="" width="640" height="290"><span class="soft">Pricing</span><strong>Can we raise the price?</strong><span>Shows how many customers you can lose before a price rise costs you money.</span><span>Play</span></a>
+<a class="panel" href="ship-date.html"><img src="ship-date.png" alt="" width="640" height="290"><span class="soft">Delivery</span><strong>When will we really ship?</strong><span>Replays your own past weeks a thousand times to forecast a date.</span><span>Play</span></a>
+<a class="panel" href="signup-funnel.html"><img src="signup-funnel.png" alt="" width="640" height="290"><span class="soft">Growth</span><strong>What if we cut signup steps?</strong><span>Shows whether a shorter signup brings real users or just more accounts.</span><span>Play</span></a>
+<a class="panel" href="support-launch.html"><img src="support-launch.png" alt="" width="640" height="290"><span class="soft">Operations</span><strong>Will support survive launch day?</strong><span>For live chat and phone: finds how many people you need before the queue gets away from you.</span><span>Play</span></a>
+</div>
+<section class="more">
+<h2>Make your own from your AI chat</h2>
+<pre>npx skills add thatditsyboy/simulate-anything</pre>
+<p>Then ask: “What if we launch two weeks later? Simulate it.” <a href="https://github.com/thatditsyboy/simulate-anything">Source and guide on GitHub</a></p>
+</section>
+</main>
+</body>
+</html>

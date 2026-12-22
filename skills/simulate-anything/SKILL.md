@@ -55,12 +55,26 @@ For a new world, run `node scripts/check.mjs path/to/<id>/world.js`. It must hav
 you worked out by hand or from a published formula. Fix the model when a check
 fails. Never widen the tolerance to make it pass.
 
-Open the file if you have a browser, and look at it.
+## 4. Put it where the user already is
 
-## 4. Hand it over
+Decide this yourself. Do not make the user choose or run anything.
 
-Give the file path, then use what the build printed to say, in a few plain
-sentences:
+| You are in | Do this |
+|---|---|
+| Any session with a tool that publishes Claude artifacts | Publish the built file unchanged. It starts private to the user |
+| A session on the user's own computer | Build with `--open`, which opens their browser |
+| A remote or sandboxed session without either | Give them the file as an attachment or a path |
+
+If one way fails, use the next. The file always works by itself.
+
+**Never put it on a public address unless the user asks.** Their numbers are
+inside the page. When they do ask to share, pick the shortest route from
+[references/sharing.md](references/sharing.md).
+
+## 5. Say what it means
+
+Give the link or file first. Then use what the build printed to say, in a few
+plain sentences:
 
 - the chance of hitting the goal and the range,
 - the one input that moves the answer most,
