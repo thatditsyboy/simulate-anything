@@ -4,7 +4,7 @@ const say = (text) => { $('say').textContent = text }
 let text = ''
 let target = null
 
-function found({ settings, deadline, notes, test }) {
+function found({ settings, deadline, notes, test, refills }) {
   const weeks = settings.history.length
   const pace = settings.history.reduce((a, b) => a + b, 0) / weeks
   $('what').textContent = `${settings.backlog} item${settings.backlog === 1 ? '' : 's'} left. Your team finishes about ${pace.toFixed(1)} a week.`
@@ -12,9 +12,13 @@ function found({ settings, deadline, notes, test }) {
   $('notes').textContent = notes.filter((n) => n !== backtestWords(test)).join(' ')
   $('when').href = `ship-date.html${toHash({ ...settings, deadline })}`
   $('much').href = `how-much.html${toHash({ history: settings.history, focus: 100, start: settings.start, weeks: 8, promise: Math.min(500, Math.max(1, Math.round(pace * 8))) })}`
+  // Lead with the question this history can answer.
+  $('when').classList.toggle('primary', !refills)
+  $('much').classList.toggle('primary', refills)
+  $(refills ? 'much' : 'when').parentElement.prepend($(refills ? 'much' : 'when'))
   $('found').hidden = false
   say('')
-  $('when').focus()
+  $(refills ? 'much' : 'when').focus()
 }
 const attempt = async (work) => {
   $('found').hidden = true

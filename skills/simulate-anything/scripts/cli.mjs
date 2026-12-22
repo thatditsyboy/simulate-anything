@@ -40,9 +40,12 @@ async function main() {
     if (!subject) throw new Error(command === 'github' ? 'which repository? Use owner/repo' : 'which file?')
     const target = command === 'github' && parseRepo(subject)
     const plan = target ? await planFromGithub({ ...target, milestone: values.milestone ? Number(values.milestone) : target.milestone }, { token: process.env.GITHUB_TOKEN }) : planFromCsv(readFileSync(subject, 'utf8'))
-    notes = 'deadline' in settings ? plan.notes : [...plan.notes, `No date given, so this tests week ${plan.deadline}, which a simple average would promise.`]
-    settings = { ...plan.settings, deadline: plan.deadline, ...settings }
-    id = 'ship-date'
+    const fixed = plan.refills && !('deadline' in settings)
+    notes = fixed || 'deadline' in settings ? plan.notes : [...plan.notes, `No date given, so this tests week ${plan.deadline}, which a simple average would promise.`]
+    const { history, focus, start } = plan.settings
+    const pace = history.reduce((a, b) => a + b, 0) / history.length
+    settings = fixed ? { history, focus, start, weeks: 8, promise: Math.min(500, Math.max(1, Math.round(pace * 8))), ...settings } : { ...plan.settings, deadline: plan.deadline, ...settings }
+    id = fixed ? 'how-much' : 'ship-date'
   }
   const found = worlds.find((w) => w.world.id === id)
   if (!found) throw new Error(`there is no "${id}". Try: simulate-anything list`)

@@ -8,7 +8,7 @@ import { readSettings, report } from './report.mjs'
 
 const VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const PAGE = 'text/html;profile=mcp-app'
-const INFO = { name: 'simulate-anything', title: 'Simulate Anything', version: '0.4.0' }
+const INFO = { name: 'simulate-anything', title: 'Simulate Anything', version: '0.4.1' }
 const CAPABILITIES = { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': {} } }
 const INSTRUCTIONS = 'Use these tools when someone asks what if, how likely, by when or how many. Pass only numbers the user gave or confirmed. The result lists settings that are still examples: ask about the ones that matter, or say they are examples. Report the chance and the range, never one certain answer.'
 
@@ -50,7 +50,7 @@ export async function createServer({ fetcher = fetch, token = process.env.GITHUB
     if (name === 'forecast_github') {
       const target = parseRepo(args.repo ?? '')
       const plan = await planFromGithub({ ...target, milestone: args.milestone ?? target.milestone }, { fetcher, token })
-      return answer(ship.world, { ...plan.settings, deadline: args.deadline ?? plan.deadline }, args.deadline ? plan.notes : [...plan.notes, `No date given, so this tests week ${plan.deadline}, which a simple average would promise.`])
+      return answer(ship.world, { ...plan.settings, deadline: args.deadline ?? plan.deadline }, args.deadline ? plan.notes : [...(plan.refills ? [`Prefer simulate_how_much with history=[${plan.settings.history}] and start=${plan.settings.start}.`] : []), ...plan.notes, `No date given, so this tests week ${plan.deadline}, which a simple average would promise.`])
     }
     return answer(worlds.find((w) => nameOf(w.world) === name).world, args)
   }

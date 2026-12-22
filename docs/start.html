@@ -104,55 +104,64 @@ function safeCount(history, weeks, sure) {
 function backtest(history, { ahead = 4, look = 12, least = 6, sure = 0.85 } = {}) {
   let tests = 0
   let kept = 0
+  let empty = 0
   for (let at = least; at + ahead <= history.length; at++) {
     const past = history.slice(Math.max(0, at - look), at)
-    if (!past.some(Boolean)) continue
+    const promise = past.some(Boolean) ? safeCount(past, ahead, sure) : 0
+    // Promising nothing always holds, so it proves nothing.
+    if (promise === 0) { empty++; continue }
     const actual = history.slice(at, at + ahead).reduce((a, b) => a + b, 0)
     tests++
-    if (actual >= safeCount(past, ahead, sure)) kept++
+    if (actual >= promise) kept++
   }
-  return { tests, kept, ahead, sure }
+  return { tests, kept, empty, ahead, sure }
 }
 
-function backtestWords({ tests, kept, ahead }) {
+function backtestWords({ tests, kept, empty, ahead }) {
+  if (tests < 5 && empty > tests) return 'This pace is too slow or uneven to test: at 85% confidence the only safe four-week promise was often nothing.'
   if (tests < 5) return 'Not enough history yet to test this forecast against your own past. That takes about 14 weeks.'
-  const share = kept / tests
-  const said = `We tested this on your own past: of ${tests} four-week promises at 85% confidence, ${kept} would have held (${Math.round(100 * share)}%).`.replace('four-week', ahead === 4 ? 'four-week' : `${ahead}-week`)
-  return `${said} ${share >= 0.8 ? 'So far the forecast suits your team.' : 'Your pace changes more than this forecast expects, so add a margin to its dates.'}`
+  const said = `A rough check on your own past: ${kept} of ${tests} ${ahead === 4 ? 'four' : ahead}-week promises made at 85% confidence would have held.`
+  return `${said} ${kept / tests >= 0.8 ? 'The periods overlap, so this is a good sign and not proof.' : 'Your pace changes more than this forecast expects, so add a margin to its dates.'}`
 }
 
 /** `items` are `{ created, closed }` in milliseconds, `closed` null while open. */
+/** Monday 00:00 UTC of this week. Whole calendar weeks keep the answer the same all week. */
+const weekStart = (t) => Math.floor((t - 4 * 864e5) / WEEK) * WEEK + 4 * 864e5
+
 function planFromItems(items, { now = Date.now(), from = -Infinity, weeks = 12, reach = 52, backlog } = {}) {
   const seen = items.filter((x) => Number.isFinite(x.created) || Number.isFinite(x.closed))
   if (!seen.length) throw new Error('No dated items found.')
   const first = Math.max(from, seen.reduce((m, x) => Math.min(m, x.created ?? x.closed, x.closed ?? Infinity), Infinity))
-  const known = Math.min(reach, Math.floor((now - first) / WEEK))
+  const end = weekStart(now)
+  const known = Math.min(reach, Math.floor((end - first) / WEEK))
   const span = Math.min(weeks, known)
   if (span < 3) throw new Error('Need at least three full weeks of history to forecast from.')
-  const start = now - span * WEEK
+  const start = end - span * WEEK
   const all = new Array(Math.max(known, 0)).fill(0)
   for (const x of seen) {
-    const w = known - 1 - Math.floor((now - 1 - x.closed) / WEEK)
-    if (x.closed !== null && x.closed < now && w >= 0) all[w]++
+    const w = known - 1 - Math.floor((end - 1 - x.closed) / WEEK)
+    if (x.closed !== null && x.closed < end && w >= 0) all[w]++
   }
   const history = all.slice(-span)
   const finished = history.reduce((a, b) => a + b, 0)
   let added = 0
   for (const x of seen) {
-    if (x.created >= start && x.created < now) added++
+    if (x.created >= start && x.created < end) added++
   }
   if (!finished) throw new Error(`Nothing was finished in the last ${span} weeks, so there is no pace to replay. Try a wider choice, such as every open issue.`)
   const left = backlog ?? seen.filter((x) => x.closed === null).length
   if (!left) throw new Error('Nothing is left to finish here.')
   const inflow = Math.round((100 * added) / finished)
   const notes = [`${finished} finished and ${added} added in the last ${span} weeks.`]
-  if (inflow > 95) notes.push('New items arrive as fast as they are finished, so this backlog may never empty. The forecast caps new work at 95%.')
+  // A backlog that refills has no finish date worth quoting.
+  const refills = inflow >= 80
+  if (refills) notes.push('New work arrives about as fast as it is finished, so a finish date would mislead. Ask how much fits by a date instead.')
   if (left > 3000) throw new Error(`${left.toLocaleString('en-US')} open items is a whole history, not a plan. Pick a milestone or a smaller export.`)
   const test = backtest(all)
   notes.push(backtestWords(test))
   // Without a date to test, ask about the one a simple average would promise.
   const deadline = Math.min(156, Math.max(1, Math.round(left / Math.max((finished / span) * (1 - Math.min(95, inflow) / 100), 0.01))))
-  return { settings: { backlog: left, history, growth: Math.min(95, inflow), focus: 100, start: new Date(now).toISOString().slice(0, 10) }, deadline, notes, test }
+  return { settings: { backlog: left, history, growth: Math.min(95, inflow), focus: 100, start: new Date(now).toISOString().slice(0, 10) }, deadline, notes, test, refills }
 }
 
 /** Accepts `owner/repo`, a repository link or a milestone link. */
@@ -275,7 +284,7 @@ const say = (text) => { $('say').textContent = text }
 let text = ''
 let target = null
 
-function found({ settings, deadline, notes, test }) {
+function found({ settings, deadline, notes, test, refills }) {
   const weeks = settings.history.length
   const pace = settings.history.reduce((a, b) => a + b, 0) / weeks
   $('what').textContent = `${settings.backlog} item${settings.backlog === 1 ? '' : 's'} left. Your team finishes about ${pace.toFixed(1)} a week.`
@@ -283,9 +292,13 @@ function found({ settings, deadline, notes, test }) {
   $('notes').textContent = notes.filter((n) => n !== backtestWords(test)).join(' ')
   $('when').href = `ship-date.html${toHash({ ...settings, deadline })}`
   $('much').href = `how-much.html${toHash({ history: settings.history, focus: 100, start: settings.start, weeks: 8, promise: Math.min(500, Math.max(1, Math.round(pace * 8))) })}`
+  // Lead with the question this history can answer.
+  $('when').classList.toggle('primary', !refills)
+  $('much').classList.toggle('primary', refills)
+  $(refills ? 'much' : 'when').parentElement.prepend($(refills ? 'much' : 'when'))
   $('found').hidden = false
   say('')
-  $('when').focus()
+  $(refills ? 'much' : 'when').focus()
 }
 const attempt = async (work) => {
   $('found').hidden = true

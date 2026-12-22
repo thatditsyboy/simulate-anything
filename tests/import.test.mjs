@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { backtest, backtestWords, parseCsv, parseDates, parseRepo, planFromCsv, planFromGithub, planFromItems, safeCount } from '../skills/simulate-anything/runtime/import.js'
 
-const now = Date.UTC(2026, 11, 22)
+const now = Date.UTC(2026, 11, 21) // a Monday
 const day = 864e5
 const ago = (days) => now - days * day
 const iso = (t) => new Date(t).toISOString()
@@ -12,7 +12,7 @@ test('counts whole weeks back from now, oldest first, and keeps the zeros', () =
   const { settings } = planFromItems(items, { now })
   assert.deepEqual(settings.history, [1, 0, 0, 2])
   assert.equal(settings.backlog, 1)
-  assert.equal(settings.start, '2026-12-22')
+  assert.equal(settings.start, '2026-12-21')
 })
 
 test('does not count weeks from before the work began', () => {
@@ -110,4 +110,21 @@ test('Jira items that moved to Done without a resolution still count', () => {
   assert.equal(settings.backlog, 1)
   assert.equal(settings.history.reduce((a, b) => a + b), 2)
   assert.match(notes.join(' '), /moved to Done/)
+})
+
+test('the answer does not change during the week', () => {
+  const items = Array.from({ length: 60 }, (_, i) => ({ created: ago(200), closed: i < 50 ? ago(1 + i * 3) : null }))
+  const at = (h) => { const { settings, test: t } = planFromItems(items, { now: now + h * 36e5 }); return [settings.history, t] }
+  for (const h of [1, 30, 90, 167]) assert.deepEqual(at(h), at(0))
+})
+
+test('a promise of nothing does not count as a kept promise', () => {
+  const r = backtest([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0])
+  assert.equal(r.tests, 0)
+  assert.match(backtestWords(r), /too slow or uneven/)
+})
+
+test('a backlog that refills is not given a finish date first', () => {
+  const items = Array.from({ length: 60 }, (_, i) => ({ created: ago(i + 1), closed: i % 2 ? ago(i / 2 + 0.5) : null }))
+  assert.equal(planFromItems(items, { now }).refills, true)
 })

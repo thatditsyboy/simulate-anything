@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Fixed the check on your own past: promises of zero items no longer count as kept, and the answer no longer changes during the week. **Scores from 0.4.0 were unreliable.**
+- A backlog that refills as fast as it empties now gets "how much fits by a date" instead of a misleading finish date.
+
 ## 0.4.0
 
 - **The forecast tests itself on your history** and says how many past promises would have held.

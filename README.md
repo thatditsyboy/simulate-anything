@@ -1,6 +1,8 @@
 # Simulate Anything
 
-**Ask your AI a what-if question. Get a small world you can play with.**
+**Run your plan 1,000 times before you promise a date.**
+
+Ask a what-if question, in your browser or your AI chat, and play with the answer.
 
 ![A backlog moves to done, week by week, under a chart of 1,000 possible ship dates](.github/assets/demo.gif)
 
@@ -56,8 +58,10 @@ The numbers you type and the files you drop stay in your browser. The GitHub pag
 Because one number hides the risk. Here you get:
 
 - **A range.** A thousand runs, and the chance of hitting your goal.
-- **A test on your own past.** With your real history, it goes back in time, makes
-  the promises it would have made, and tells you how many would have held.
+- **A rough check on your own past.** With enough real history, it goes back in time,
+  makes the promises it would have made, and tells you how many would have held.
+  "85% likely" means 85% of simulated runs. Published tests of similar methods
+  kept fewer of their 85% dates than that, so leave a margin.
 - **The real run.** The animation replays one of those thousand runs. Pick the
   unlucky one and see where it goes wrong.
 - **What it assumes and what it leaves out,** printed on every page.

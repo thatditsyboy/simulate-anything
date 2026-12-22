@@ -1,6 +1,6 @@
 {
   "name": "simulate-anything",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Describe a decision, get a playable simulation of it.",
   "type": "module",
