@@ -12,11 +12,12 @@ export default {
   lever: { param: 'backlog', direction: -1, say: (v, p) => `cut ${p.backlog - v} item${p.backlog - v === 1 ? '' : 's'}` },
   outcome: { label: 'Weeks to finish', unit: 'weeks', better: 'lower', digits: 0, cap: HORIZON },
   params: [
-    { id: 'backlog', label: 'Items left', min: 5, max: 1000, step: 1, value: 40 },
+    { id: 'backlog', label: 'Items left', min: 1, max: 3000, step: 1, value: 40 },
     { id: 'history', label: 'Items finished in each past week', type: 'list', of: 'weeks', value: [5, 3, 6, 2, 7, 4, 5, 0, 6, 4], help: 'Real counts, zeros included. Eight or more weeks is better.' },
-    { id: 'growth', label: 'Finished items that uncover another', min: 0, max: 60, step: 1, value: 15, unit: '%' },
+    { id: 'growth', label: 'Finished items that uncover another', min: 0, max: 95, step: 1, value: 15, unit: '%', help: 'Or new items added for every 100 finished.' },
     { id: 'focus', label: 'Team time on this project', min: 10, max: 150, step: 5, value: 100, unit: '%', help: '100% is the same focus as in the past weeks.' },
-    { id: 'deadline', label: 'Promised date', min: 1, max: 60, step: 1, value: 11, unit: 'weeks' },
+    { id: 'deadline', label: 'Promised date', min: 1, max: 156, step: 1, value: 11, unit: 'weeks' },
+    { id: 'start', label: 'Starting from', type: 'date', value: '', help: 'Set this to see calendar dates.' },
   ],
   stations: [
     { id: 'todo', label: 'To do' },
@@ -30,11 +31,12 @@ export default {
     'Uncovered work joins the same backlog and can uncover more work.',
   ],
   missing: ['Holidays, sick leave and people joining or leaving', 'Blocked items and dependencies on other teams', 'Time from done to live'],
-  verdict: (s, p) => {
-    const date = s.p85 > HORIZON ? 'At this pace it may take more than three years.' : `85% likely by week ${s.p85}.`
+  verdict: (s, p, { dateAfter }) => {
+    const day = (week) => (p.start ? ` (${dateAfter(p.start, week)})` : '')
+    const date = s.p85 > HORIZON ? 'At this pace it may take more than three years.' : `85% likely by week ${s.p85}${day(s.p85)}.`
     if (p.history.length < 8) return `${date} That rests on only ${p.history.length} past week${p.history.length === 1 ? '' : 's'}, so treat it as a rough guess.`
-    if (s.chance >= 0.85) return `${date} Week ${p.deadline} is a date you can defend.`
-    return `${date} Week ${p.deadline} ${s.chance >= 0.5 ? 'is likelier than not, but far from safe.' : 'needs luck.'}`
+    if (s.chance >= 0.85) return s.p85 === p.deadline ? `${date} That is a date you can defend.` : `${date} Week ${p.deadline}${day(p.deadline)} is a date you can defend.`
+    return `${date} Week ${p.deadline}${day(p.deadline)} ${s.chance >= 0.5 ? 'is likelier than not, but far from safe.' : 'needs luck.'}`
   },
   simulate(p, rng, { trace }) {
     let left = p.backlog

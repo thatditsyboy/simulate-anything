@@ -4,29 +4,52 @@
 
 ![A backlog moves to done, week by week, under a chart of 1,000 possible ship dates](.github/assets/demo.gif)
 
-**[Play one now](https://thatditsyboy.github.io/simulate-anything/)**, or add it to your AI:
+**[Forecast your own project](https://thatditsyboy.github.io/simulate-anything/start.html)** from a GitHub repository or a Jira or Linear export, or **[play with an example](https://thatditsyboy.github.io/simulate-anything/)**. Nothing to install.
+
+## What you can ask
+
+| Question | Who asks it | |
+|---|---|---|
+| **When will we really ship?** | Product and project managers | [Play](https://thatditsyboy.github.io/simulate-anything/ship-date.html) |
+| **How much can we finish by then?** | Anyone with a fixed date | [Play](https://thatditsyboy.github.io/simulate-anything/how-much.html) |
+| **Will every team be ready to launch?** | Program managers | [Play](https://thatditsyboy.github.io/simulate-anything/launch-together.html) |
+| **Can we raise the price?** | Product and pricing | [Play](https://thatditsyboy.github.io/simulate-anything/price-rise.html) |
+| **Will this AI feature eat our margin?** | AI product teams | [Play](https://thatditsyboy.github.io/simulate-anything/ai-cost.html) |
+| **What if we cut signup steps?** | Growth teams | [Play](https://thatditsyboy.github.io/simulate-anything/signup-funnel.html) |
+| **Will support survive launch day?** | Support and operations | [Play](https://thatditsyboy.github.io/simulate-anything/support-launch.html) |
+
+## Use it where you work
+
+**In your AI chat, as a skill** (Claude Code, Codex, Cursor and others):
 
 ```sh
 npx skills add thatditsyboy/simulate-anything
 ```
 
-Then ask, in plain words:
-
 > We have 62 items left and finished 4, 6, 3, 7, 5, 2, 6 and 5 in the last eight weeks. About one in ten uncovers more work. Can we promise week 14? Simulate it.
 
-You get one page. Drag the sliders, watch a bad week happen, and paste the
-summary into your roadmap review.
+**In your AI chat, as an MCP server.** Apps that support MCP Apps show the simulation inside the conversation, and the assistant sees what you change. Others get the answer in words.
 
-## Try these
+```json
+{
+  "mcpServers": {
+    "simulate-anything": {
+      "command": "npx",
+      "args": ["-y", "github:thatditsyboy/simulate-anything", "mcp"]
+    }
+  }
+}
+```
 
-| Question | Who asks it | Open |
-|---|---|---|
-| **When will we really ship?** | Product and project managers | [Play](https://thatditsyboy.github.io/simulate-anything/ship-date.html) |
-| **Can we raise the price?** | Product and pricing | [Play](https://thatditsyboy.github.io/simulate-anything/price-rise.html) |
-| **What if we cut signup steps?** | Growth teams | [Play](https://thatditsyboy.github.io/simulate-anything/signup-funnel.html) |
-| **Will support survive launch day?** | Support and operations | [Play](https://thatditsyboy.github.io/simulate-anything/support-launch.html) |
+**In a terminal:**
 
-They run in your browser. The numbers you type stay there.
+```sh
+npx -y github:thatditsyboy/simulate-anything github withastro/starlight
+```
+
+**On a team page.** Set the numbers, press **Copy link**, and embed that link in any page that accepts an iframe.
+
+The numbers you type and the files you drop stay in your browser. The GitHub page asks GitHub for issue dates and nothing else.
 
 ## Why not just ask the AI for a number?
 
@@ -45,27 +68,13 @@ Because one number hides the risk. Here you get:
 Numbers you have not confirmed are marked as examples, on the page and in the
 summary you paste. It is a model, not a promise. It is only as good as the numbers you give it.
 
-## It opens where you work
+## Good to know
 
-The agent picks the place, so you do not have to.
-
-| You use | You get |
-|---|---|
-| Claude, with artifacts | A private page on claude.ai that you can share when you choose |
-| Codex, Cursor or another agent on your computer | The page, open in your browser |
-| Anything else | One HTML file that works offline |
-
-To share, send the file, paste the summary into Slack, or ask the agent for a
-link. It can use Claude artifacts, ChatGPT Sites, GitHub Pages or your own host.
-Nothing goes public unless you ask.
-
-Works with agents that read [Agent Skills](https://agentskills.io). Needs Node 20
-or newer. We have tested the install in Claude Code; if it misbehaves in another
-agent, please open an issue.
-
-No terminal? Download the ZIP from the
-[latest release](https://github.com/thatditsyboy/simulate-anything/releases/latest)
-and add it as a skill in Claude's settings.
+- Nothing goes public unless you ask. In Claude the page can open as a private artifact.
+- To share, send the file, paste the summary into Slack, or copy the link.
+- Needs Node 20 or newer for the skill, the server and the terminal.
+- No terminal? Download the ZIP from the [latest release](https://github.com/thatditsyboy/simulate-anything/releases/latest) and add it as a skill in Claude's settings.
+- We have tested the skill in Claude Code, and the in-chat view against the MCP Apps specification with a test host. If it misbehaves in your app, please open an issue.
 
 As a Claude Code plugin:
 
@@ -74,13 +83,23 @@ claude plugin marketplace add thatditsyboy/simulate-anything
 claude plugin install simulate-anything@thatditsyboy-simulate-anything
 ```
 
+## How it is built
+
+```text
+your data            one engine              where you see it
+GitHub ─┐                                  ┌─ web page
+CSV ────┼─► settings ─► world + 1,000 runs ┼─ AI chat (skill or MCP)
+you ────┘                                  └─ terminal
+```
+
+About 1,800 lines of plain JavaScript with no dependencies. A world knows nothing about where its numbers come from or where it is shown, so one new file works everywhere.
+
 ## Add your own world
 
 A world is one file: some sliders, one `simulate` function and a known answer to
 test it against. The stage, the chart and the sharing come free.
 
-Worlds we would love: launch with many dependencies, AI feature cost per user,
-A/B test length, incident on-call load,
+Worlds we would love: A/B test length, incident on-call load,
 cloud bill, hiring plan, clinic waiting room, airport security, wedding buffet.
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md).

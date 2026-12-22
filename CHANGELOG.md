@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- **Use your real data.** Forecast from a public GitHub project or a CSV export, on the web or in a terminal.
+- **MCP server.** The simulation opens inside chat apps that support MCP Apps, and the assistant sees what you change.
+- **Three new worlds:** how much fits by a date, whether every team will be ready, and what an AI feature costs.
+- Calendar dates, exact number entry next to every slider, and backlogs up to 3,000 items.
+
 ## 0.2.1
 
 - A shared link now works in a tab that already has the page open.

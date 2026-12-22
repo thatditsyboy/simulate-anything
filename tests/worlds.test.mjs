@@ -7,7 +7,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from '../skills/simulate-anything/scripts/build.mjs'
 import { checkWorld, worldIds } from '../skills/simulate-anything/scripts/check.mjs'
-import { Rng, defaults, findLever, quantile, runOne, simulateMany, summarise } from '../skills/simulate-anything/runtime/sim.js'
+import { Rng, defaults, findLever, quantile, runOne, simulateMany, summarise, verdictOf } from '../skills/simulate-anything/runtime/sim.js'
 
 const spread = (draw, n = 40000) => {
   const rng = new Rng(7)
@@ -65,7 +65,7 @@ const node = (...args) => spawnSync(process.execPath, args, { encoding: 'utf8' }
 
 test('build refuses values it cannot use, and says why', async () => {
   const file = join(skill, 'worlds/ship-date/world.js')
-  for (const bad of [{ backlog: '5000' }, { history: 'abc' }, { deadline: 'soon' }, { deadline: '' }]) await assert.rejects(build(file, bad), /does not work for/)
+  for (const bad of [{ backlog: '99999' }, { history: 'abc' }, { deadline: 'soon' }, { deadline: '' }]) await assert.rejects(build(file, bad), /does not work for/)
 })
 
 test('scripts work through a symlink and report unset numbers', () => {
@@ -87,7 +87,7 @@ test('a short history never earns a date you can defend', () => {
   const p = { ...defaults(ship), history: [5], deadline: 30 }
   const s = summarise(ship, p, simulateMany(ship, p))
   assert.ok(s.chance > 0.85)
-  assert.match(ship.verdict(s, p), /only 1 past week, so treat it as a rough guess/)
+  assert.match(verdictOf(ship, s, p), /only 1 past week, so treat it as a rough guess/)
 })
 
 test('the suggested change reaches 85%, and one step less does not', async () => {

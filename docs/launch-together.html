@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Will every team be ready to launch?</title>
+<meta name="description" content="Shows why five teams that are each “on track” can still miss the date.">
+<meta name="claude:search" content="Will every team be ready to launch? Shows why five teams that are each “on track” can still miss the date. A playable what-if simulation with sliders and a chart of 1,000 runs.">
+<style>
+:root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--soft:#666;--line:#e7e7e7;--axis:#c2c2c2;--main:#257de0;--before:#f47230;--muted:#c2c2c2;--sky:#e4effb;--slab:#fff;--side:#b6d5f8;--good:#0aac23;--goodtext:#006c10}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}}
+:root[data-theme=dark]{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:20px 24px 40px}
+header{display:flex;gap:12px 24px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:15px;margin:0 0 10px}
+button{font:inherit;font-weight:600;min-height:44px;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true],button.primary{background:var(--ink);color:var(--page);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.guess{color:var(--soft);font-size:13px;font-weight:600;margin:2px 0 0}.guess::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--before);margin-right:6px}p.guess{margin-bottom:12px}[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stage{padding:0;overflow:hidden}
+canvas{display:block;width:100%;background:var(--sky)}
+.bar{padding:10px 14px;justify-content:space-between}
+.bar input{flex:1;min-width:110px}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;min-width:9em}
+.hero{font-size:clamp(44px,6vw,64px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.answer{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2fr);gap:24px;margin-top:16px}
+.verdict{font-size:17px;margin:10px 0 0}
+.soft{color:var(--soft);font-size:13px}
+.field{margin-bottom:12px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}.head>span{font-weight:700;white-space:nowrap}input[type=number]{font:inherit;font-weight:700;width:5.2em;text-align:right;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px 5px;margin-right:2px}
+.field output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--main)}
+input[type=text],input[type=date],select{width:100%;font:inherit;padding:7px 10px;margin-top:4px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
+input[aria-invalid=true]{border-color:#dc3c3d}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:16px}
+ul{margin:0;padding-left:18px}li{margin-bottom:6px}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--soft);font-size:12px}
+.key{display:inline-flex;align-items:center;gap:6px;margin-right:14px}.key i{width:12px;height:12px;border-radius:3px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--page);padding:6px 10px;border-radius:8px;font-size:13px;opacity:0;z-index:2}
+table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}td,th{padding:3px 14px 3px 0;text-align:left;font-size:13px}
+/* In a chat the answer comes first, and the page follows the width it is given. */
+.chat main{padding:12px 12px 16px}.chat h1{font-size:22px}.chat .left{display:flex;flex-direction:column;gap:12px}.chat .answer{order:-1;margin:0}.chat .notes{display:none}
+@media(max-width:900px){main{padding:16px 14px 32px}.grid,.answer,.notes{grid-template-columns:minmax(0,1fr)}}
+.start{max-width:760px}.start .panel{margin-bottom:16px}.start .lead{font-size:19px;margin:10px 0 24px}.start a{color:var(--main)}
+.start #repo{flex:1;min-width:200px;margin:0;min-height:44px}.start select{width:auto;max-width:100%;font:inherit;min-height:44px;padding:7px 10px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
+#pick,#columns{margin-top:12px}.drop{display:block;border:2px dashed var(--axis);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;font-weight:600}.drop:hover,.drop:focus-within{border-color:var(--main)}.drop input{display:block;margin:12px auto 0;max-width:100%}
+.start a.button{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink);border:1px solid var(--axis);border-radius:10px;padding:6px 16px;text-decoration:none}.start a.button.primary{background:var(--ink);color:var(--page)}
+</style>
+</head>
+<body>
+<script>
+"use strict"
+// Seeded randomness and Monte Carlo. No DOM, no dependencies.
+
+class Rng {
+  constructor(seed) {
+    this.seed = seed >>> 0
+    this.s = Math.imul(this.seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0
+    for (let i = 0; i < 4; i++) this.next()
+  }
+  /** Uniform in [0, 1). mulberry32. */
+  next() {
+    this.s = (this.s + 0x6d2b79f5) >>> 0
+    let t = this.s
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  /** A separate stream, for choices that only affect the picture. */
+  fork() { return new Rng(this.seed ^ 0x5bd1e995) }
+  pick(list) { return list[Math.floor(this.next() * list.length)] }
+  chance(p) { return this.next() < p }
+  normal(mean = 0, sd = 1) {
+    return mean + sd * Math.sqrt(-2 * Math.log(1 - this.next())) * Math.cos(2 * Math.PI * this.next())
+  }
+  exponential(mean) { return -mean * Math.log(1 - this.next()) }
+  /** Exact for small counts; a rounded normal once the variance passes 25. */
+  binomial(n, p) {
+    if (n <= 0 || p <= 0) return 0
+    if (p >= 1) return n
+    const v = n * p * (1 - p)
+    if (n > 200 && v > 25) return Math.min(n, Math.max(0, Math.round(this.normal(n * p, Math.sqrt(v)))))
+    let k = 0
+    for (let i = 0; i < n; i++) if (this.next() < p) k++
+    return k
+  }
+  /** Exact below a mean of 50; a rounded normal above it. */
+  poisson(mean) {
+    if (mean <= 0) return 0
+    if (mean > 50) return Math.max(0, Math.round(this.normal(mean, Math.sqrt(mean))))
+    const limit = Math.exp(-mean)
+    let k = 0
+    for (let p = this.next(); p > limit; p *= this.next()) k++
+    return k
+  }
+  gamma(shape) {
+    if (shape < 1) return this.gamma(shape + 1) * Math.pow(1 - this.next(), 1 / shape)
+    const d = shape - 1 / 3
+    const c = 1 / Math.sqrt(9 * d)
+    for (;;) {
+      const x = this.normal()
+      const v = (1 + c * x) ** 3
+      if (v > 0 && Math.log(1 - this.next()) < 0.5 * x * x + d - d * v + d * Math.log(v)) return d * v
+    }
+  }
+  /** A rate that was measured on `n` people, so the true value is uncertain. */
+  rate(p, n) {
+    if (p <= 0 || p >= 1) return p
+    const a = this.gamma(p * n)
+    return a / (a + this.gamma((1 - p) * n))
+  }
+}
+
+const defaults = (world) => Object.fromEntries(world.params.map((p) => [p.id, p.value]))
+
+/** Run number `i` always sees the same luck, whatever the settings. */
+const runOne = (world, params, i, trace = false) => world.simulate(params, new Rng(i + 1), { trace })
+
+const quantile = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))]
+
+function summarise(world, params, outcomes) {
+  const sorted = Float64Array.from(outcomes).sort()
+  const goal = params[world.goal]
+  const hits = outcomes.filter((x) => (world.outcome.better === 'lower' ? x <= goal : x >= goal)).length
+  const q = (p) => quantile(sorted, p)
+  const near = (target) => outcomes.reduce((best, x, i) => (Math.abs(x - target) < Math.abs(outcomes[best] - target) ? i : best), 0)
+  const [low, high] = [near(q(0.1)), near(q(0.9))]
+  return {
+    n: outcomes.length,
+    goal,
+    chance: hits / outcomes.length,
+    mean: outcomes.reduce((a, b) => a + b, 0) / outcomes.length,
+    p10: q(0.1), p50: q(0.5), p85: q(0.85), p90: q(0.9),
+    /** Run numbers to replay. */
+    replay: { typical: near(q(0.5)), unlucky: world.outcome.better === 'lower' ? high : low, lucky: world.outcome.better === 'lower' ? low : high },
+  }
+}
+
+function simulateMany(world, params, n = 1000) {
+  const outcomes = []
+  for (let i = 0; i < n; i++) outcomes.push(runOne(world, params, i).outcome)
+  return outcomes
+}
+
+/** Reads a setting. Returns null when it is not usable, so callers can refuse it. */
+function parseSetting(p, raw) {
+  if (p.type === 'list') {
+    const list = (Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/).filter(Boolean)).map(Number)
+    return list.length && list.length <= 200 && list.every((x) => Number.isFinite(x) && x >= 0) && list.some((x) => x > 0) ? list : null
+  }
+  if (p.type === 'date') {
+    if (raw === '') return ''
+    return /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw : null
+  }
+  const v = raw === '' || raw === null || raw === undefined ? NaN : Number(raw)
+  if (!Number.isFinite(v) || v < p.min || v > p.max) return null
+  return +(p.min + Math.round((v - p.min) / p.step) * p.step).toFixed(6)
+}
+
+/** Helpers a verdict may use. Dates are UTC, so a forecast reads the same everywhere. */
+const words = {
+  dateAfter: (start, weeks) => new Date(Date.parse(start) + weeks * 7 * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
+}
+const verdictOf = (world, s, params) => world.verdict(s, params, words)
+
+/** The smallest move of the world's lever that makes the goal about 85% likely. */
+async function findLever(world, params, pause = async () => true) {
+  if (!world.lever) return ''
+  const { param, direction, say } = world.lever
+  const q = world.params.find((x) => x.id === param)
+  const start = params[param]
+  const most = Math.floor(Math.abs((direction > 0 ? q.max : q.min) - start) / q.step + 1e-9)
+  const value = (k) => +(start + direction * k * q.step).toFixed(6)
+  const good = async (k) => {
+    if (!(await pause())) return false
+    const p = { ...params, [param]: value(k) }
+    return summarise(world, p, simulateMany(world, p, 1000)).chance >= 0.85
+  }
+  if (await good(0)) return ''
+  if (most < 1 || !(await good(most))) return `Changing "${q.label.toLowerCase()}" alone cannot make this goal 85% likely.`
+  let [no, yes] = [0, most]
+  while (yes - no > 1) {
+    const mid = (no + yes) >> 1
+    if (await good(mid)) yes = mid
+    else no = mid
+  }
+  return `To make the goal about 85% likely, ${say(value(yes), params)}.`
+}
+
+const WORLD = (() => {
+// A launch is as late as its last team.
+return {
+  id: 'launch-together',
+  title: 'Will every team be ready to launch?',
+  pitch: 'Shows why five teams that are each “on track” can still miss the date.',
+  domain: 'Programs',
+  author: 'thatditsyboy',
+  piece: 'person',
+  goal: 'slip',
+  lever: { param: 'ready', direction: 1, say: (v) => `get each team to ${v}% sure of its date` },
+  outcome: { label: 'Weeks the launch slips', unit: 'weeks', better: 'lower', digits: 1, floor: 0 },
+  params: [
+    { id: 'teams', label: 'Teams that must all be ready', min: 1, max: 30, step: 1, value: 5 },
+    { id: 'ready', label: 'Chance each team hits its date', min: 10, max: 99, step: 1, value: 85, unit: '%' },
+    { id: 'late', label: 'How late a late team usually is', min: 0.5, max: 12, step: 0.5, value: 2, unit: 'weeks' },
+    { id: 'shared', label: 'Chance something delays everyone', min: 0, max: 80, step: 5, value: 10, unit: '%', help: 'For example a shared service, a legal review or an outage.' },
+    { id: 'slip', label: 'Slip you can live with', min: 0, max: 12, step: 0.5, value: 0, unit: 'weeks' },
+  ],
+  stations: [
+    { id: 'work', label: 'Working' },
+    { id: 'late', label: 'Running late', tone: 'wait' },
+    { id: 'ready', label: 'Ready and waiting' },
+    { id: 'launch', label: 'Launched', tone: 'good' },
+  ],
+  clock: (t) => (t < 4 ? `${4 - Math.floor(t)} week${4 - Math.floor(t) === 1 ? '' : 's'} to launch` : t < 4.05 ? 'Launch day' : `${(t - 4).toFixed(1)} weeks late`),
+  assumptions: [
+    'Apart from a shared delay, teams are late independently of each other.',
+    'A late team is usually a little late and sometimes very late (exponential).',
+    'Nothing launches until the last team is ready.',
+  ],
+  missing: ['Teams that wait for another team before they can start', 'Launching with some parts switched off', 'Teams that finish early'],
+  verdict: (s, p) => {
+    const all = 100 * (p.ready / 100) ** p.teams * (1 - p.shared / 100)
+    return `Each team is ${p.ready}% sure, but all ${p.teams} are ready on the day only ${all.toFixed(0)}% of the time. ${s.p85 > 0 ? `Plan for a slip of up to ${s.p85.toFixed(1)} weeks.` : 'A slip is unlikely.'}`
+  },
+  simulate(p, rng, { trace }) {
+    const everyone = rng.chance(p.shared / 100) ? rng.exponential(p.late) : 0
+    const slips = Array.from({ length: p.teams }, () => everyone + (rng.chance(p.ready / 100) ? 0 : rng.exponential(p.late)))
+    const outcome = slips.reduce((a, b) => Math.max(a, b), 0)
+    const result = { outcome, end: 4 + outcome + 0.6 }
+    if (trace) {
+      const look = rng.fork()
+      result.events = slips.flatMap((slip, id) => [
+        { t: 0, id, at: 'work' },
+        ...(slip > 0 ? [{ t: 4, id, at: 'late' }, { t: 4 + slip, id, at: 'ready' }] : [{ t: 2 + 1.9 * look.next(), id, at: 'ready' }]),
+        { t: 4 + outcome + 0.3, id, at: 'launch' },
+      ])
+    }
+    return result
+  },
+  checks: [
+    { name: 'Five teams at 85%: all on time 0.85^5 = 44.4% of the time', params: { teams: 5, ready: 85, shared: 0 }, runs: 6000, measure: (r) => (r.outcome === 0 ? 100 : 0), expected: 44.37, tolerance: 2 },
+    { name: 'Longest of three exponential delays: 2 x (1 + 1/2 + 1/3) = 3.67 weeks', params: { teams: 3, ready: 0, late: 2, shared: 0 }, runs: 6000, measure: (r) => r.outcome, expected: 3.667, tolerance: 0.1 },
+  ],
+}
+
+})()
+const PRESET = {}
+// The page: one replayed run on the stage, a thousand runs in the chart.
+// Expects WORLD, PRESET (settings chosen at build time) and the functions from sim.js in scope.
+const RUNS = 1000
+// The page as it was built, before anything is drawn. "Save a copy" writes this back with new settings.
+const ORIGINAL = document.documentElement.outerHTML
+// Inside a host's frame (a Claude artifact, a preview pane) links and downloads usually do not work.
+const framed = (() => { try { return window.top !== window.self } catch { return true } })()
+const $ = (id) => document.getElementById(id)
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props)
+  n.append(...kids)
+  return n
+}
+const svg = (tag, attrs = {}, text) => {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag)
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v)
+  if (text !== undefined) n.textContent = text
+  return n
+}
+const digits = WORLD.outcome.digits ?? 0
+const plain = (x, d = digits) => x.toLocaleString('en-US', { maximumFractionDigits: d })
+const num = (x) => (x > (WORLD.outcome.cap ?? Infinity) ? `more than ${plain(WORLD.outcome.cap)}` : plain(x))
+const spaced = (unit) => (!unit || unit.startsWith('%') ? unit ?? '' : ` ${unit}`)
+const show = (p, v) => p.type === 'date' ? (v ? words.dateAfter(v, 0) : 'not set') : `${v.toLocaleString('en-US')}${spaced(p.unit)}`
+const lower = WORLD.outcome.better === 'lower'
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// ---- settings, shared through the link -------------------------------------------------
+const read = (get) => Object.fromEntries(WORLD.params.map((p) => [p.id, parseSetting(p, get(p.id)) ?? parseSetting(p, PRESET[p.id]) ?? p.value]))
+const fromHash = new URLSearchParams(location.hash.slice(1))
+let params = read((id) => fromHash.get(id))
+// Settings nobody has confirmed: still the example that came with the world.
+const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && !fromHash.has(id) && WORLD.params.find((p) => p.id === id).type !== 'date'))
+const askable = WORLD.params.filter((p) => p.type !== 'date').length
+let pinned = null
+let pinLabel = 'Pinned plan'
+let touched = false
+let result = null
+let mood = 'typical'
+
+// ---- layout ----------------------------------------------------------------------------
+const stage = el('canvas', { id: 'stage' })
+stage.setAttribute('role', 'img')
+const scrub = el('input', { type: 'range', min: 0, max: 1000, value: 0 })
+scrub.setAttribute('aria-label', 'Time')
+const clock = el('span', { className: 'clock' })
+const play = el('button', { textContent: 'Pause' })
+const moods = el('div', { className: 'row' }, ...[['unlucky', 'Bad luck'], ['typical', 'Typical'], ['lucky', 'Good luck']].map(([id, label]) => {
+  const b = el('button', { textContent: label, onclick: () => { mood = id; replay() } })
+  b.dataset.mood = id
+  return b
+}))
+moods.setAttribute('role', 'group')
+moods.setAttribute('aria-label', 'Which run to watch')
+
+const fields = el('div')
+for (const p of WORLD.params) {
+  const id = `p-${p.id}`
+  const list = p.type === 'list'
+  const out = p.type ? el('output', { id: `${id}-out` }) : el('input', { id: `${id}-out`, type: 'number', min: p.min, max: p.max, step: p.step })
+  if (!p.type) out.setAttribute('aria-label', `${p.label}, exact`)
+  const input = el('input', p.type === 'date' ? { id, type: 'date', value: params[p.id] } : list ? { id, type: 'text', value: params[p.id].join(', ') } : { id, type: 'range', min: p.min, max: p.max, step: p.step, value: params[p.id] })
+  const unit = p.type ? '' : (p.unit ?? '')
+  const label = el('div', { className: 'head' }, el('label', { htmlFor: id, textContent: p.label }), el('span', {}, out, unit && el('span', { textContent: unit.startsWith('%') || !unit ? unit : ` ${unit}` })))
+  const problem = el('div', { className: 'soft', role: 'alert' })
+  const guess = el('div', { className: 'guess', id: `${id}-guess`, textContent: 'Example number. Please check.' })
+  const change = (from) => {
+    const v = parseSetting(p, from.value)
+    from.setAttribute('aria-invalid', String(v === null))
+    problem.textContent = v !== null ? '' : `${list ? 'Use numbers like 5, 3, 6.' : `Use a number from ${p.min} to ${p.max}.`} The results still show the last good value.`
+    if (v === null) return
+    examples.delete(p.id)
+    params = { ...params, [p.id]: v }
+    if (from === out) input.value = v
+    sync(from)
+    later()
+  }
+  input.addEventListener('input', () => change(input))
+  if (!p.type) out.addEventListener('input', () => change(out))
+  fields.append(el('div', { className: 'field' }, label, input, problem, guess, ...(p.help ? [el('div', { className: 'soft', textContent: p.help })] : [])))
+}
+const sync = (typing) => {
+  for (const p of WORLD.params) {
+    const out = $(`p-${p.id}-out`)
+    if (!p.type) { if (out !== typing) { out.value = params[p.id]; out.setAttribute('aria-invalid', 'false') } } else out.textContent = p.type === 'list' ? `${params[p.id].length} ${p.of ?? 'values'}` : show(p, params[p.id])
+  }
+  // On an untouched demo everything is an example, so one note says it. After that, flag each one.
+  for (const p of WORLD.params) $(`p-${p.id}-guess`).hidden = examples.size === askable || !examples.has(p.id)
+  demoNote.hidden = examples.size !== askable
+}
+
+const demoNote = el('p', { className: 'guess', textContent: 'These are example numbers. Change them to yours.' })
+const hero = el('div', { className: 'hero' })
+const heroNote = el('div', { className: 'soft' })
+const verdict = el('p', { className: 'verdict', role: 'status' })
+const change = el('p', { className: 'soft' })
+const lever = el('p', { className: 'verdict' })
+const chart = el('div')
+const legend = el('div', { className: 'soft' })
+const pin = el('button', { textContent: 'Pin to compare', onclick: () => { touched = true; pinned = pinned ? null : result; pinLabel = 'Pinned plan'; draw() } })
+const copy = (button, text) => {
+  const label = button.textContent
+  const done = (ok) => { button.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { button.textContent = label }, 1400) }
+  const old = () => {
+    const area = el('textarea', { value: text })
+    document.body.append(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    area.remove()
+    done(ok)
+  }
+  navigator.clipboard ? navigator.clipboard.writeText(text).then(() => done(true), old) : old()
+}
+const link = () => {
+  const q = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))
+  return `${location.href.split('#')[0]}#${q}`
+}
+const goalParam = WORLD.params.find((p) => p.id === WORLD.goal)
+const goalText = () => show(goalParam, result.params[WORLD.goal])
+const summaryText = () => [
+  `*${WORLD.title}*`,
+  [verdictOf(WORLD, result.s, result.params), leverText].filter(Boolean).join(' '),
+  `Chance of hitting the goal (${goalText()}): ${pct(result.s.chance)}. In 8 of 10 runs: ${num(result.s.p10)} to ${num(result.s.p90)}${spaced(WORLD.outcome.unit)}.`,
+  ...(pinned ? [`${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}.`] : []),
+  `Inputs: ${WORLD.params.map((p) => `${p.label.toLowerCase()} ${p.type === 'list' ? result.params[p.id].join('/') : show(p, result.params[p.id])}${examples.has(p.id) ? ' (example, not checked)' : ''}`).join('; ')}`,
+  `Left out: ${WORLD.missing.join('; ').toLowerCase()}`,
+  `Model, not a promise. ${RUNS.toLocaleString('en-US')} simulated runs.`,
+].join('\n')
+const slack = el('button', { textContent: 'Copy summary', className: 'primary' })
+slack.onclick = () => copy(slack, summaryText())
+const share = el('button', { textContent: 'Copy link' })
+share.onclick = () => copy(share, link())
+share.hidden = framed || !/^https?:$/.test(location.protocol) // elsewhere the link would open for nobody else
+const save = el('button', { textContent: 'Save a copy' })
+save.hidden = framed
+save.onclick = () => {
+  const settings = Object.fromEntries(Object.entries(result.params).filter(([k]) => !examples.has(k)))
+  const json = JSON.stringify(settings).replaceAll('<', '\\u003c')
+  const page = `<!doctype html>\n${ORIGINAL.replace(/^const PRESET = .*$/m, () => `const PRESET = ${json}`)}\n</body>\n</html>\n`
+  const a = el('a', { href: URL.createObjectURL(new Blob([page], { type: 'text/html' })), download: `${WORLD.id}.html` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+let answer
+const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
+const checkList = el('ul', {}, ...WORLD.checks.map((c) => el('li', { textContent: c.name })))
+const checkButton = el('button', { textContent: 'Run the checks here' })
+checkButton.onclick = async () => {
+  checkButton.disabled = true
+  for (const [i, c] of WORLD.checks.entries()) {
+    const n = c.runs ?? 400
+    let sum = 0
+    let began = performance.now()
+    for (let k = 0; k < n; k++) {
+      sum += c.measure(runOne(WORLD, { ...defaults(WORLD), ...c.params }, k))
+      if (performance.now() - began > 14) { began = performance.now(); await new Promise((r) => setTimeout(r)) }
+    }
+    const got = sum / n
+    const ok = Math.abs(got - c.expected) <= c.tolerance
+    checkList.children[i].textContent = `${ok ? '✓' : '✗ FAILED:'} ${c.name}. Expected ${+c.expected.toFixed(2)}, got ${+got.toFixed(2)}.`
+  }
+  checkButton.disabled = false
+}
+const details = el('details', {}, el('summary', { textContent: 'Show the numbers' }), el('div', { id: 'table' }))
+const tip = el('div', { id: 'tip' })
+document.body.append(el('main', {},
+  el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
+  el('div', { className: 'grid' },
+    el('div', { className: 'left' },
+      el('section', { className: 'panel stage' }, stage, el('div', { className: 'row bar' }, play, scrub, clock, moods)),
+      answer = el('section', { className: 'panel answer' },
+        el('div', {}, hero, heroNote, verdict, lever, change, pin),
+        el('div', {}, el('h2', { textContent: `${WORLD.outcome.label}, across ${RUNS.toLocaleString('en-US')} runs` }), legend, chart, details))),
+    el('section', { className: 'panel' }, el('h2', { textContent: 'Change the plan' }), demoNote, fields)),
+  el('div', { className: 'panel notes' },
+    section('This assumes', WORLD.assumptions),
+    section('This leaves out', WORLD.missing),
+    el('section', {}, el('h2', { textContent: 'Check this model' }), checkList, checkButton))), tip)
+
+// ---- running ---------------------------------------------------------------------------
+let ticket = 0
+let timer = 0
+const busy = (on) => { for (const b of [pin, slack, share, save]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
+const later = () => { ticket++; busy(true); clearTimeout(timer); timer = setTimeout(run, 90) }
+async function run() {
+  const mine = ++ticket
+  const p = params
+  const outcomes = []
+  let pause = performance.now()
+  for (let i = 0; i < RUNS; i++) {
+    outcomes.push(runOne(WORLD, p, i).outcome)
+    if (performance.now() - pause > 14) {
+      await new Promise((r) => setTimeout(r))
+      if (mine !== ticket) return
+      pause = performance.now()
+    }
+  }
+  result = { params: p, outcomes, s: summarise(WORLD, p, outcomes) }
+  if (WORLD.baseline && !touched) {
+    const base = { ...p, ...WORLD.baseline.params }
+    pinLabel = WORLD.baseline.label
+    const same = Object.keys(WORLD.baseline.params).every((k) => base[k] === p[k])
+    pinned = same ? null : evaluate(base, 400)
+  }
+  if (!framed) try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
+  leverText = lever.textContent = ''
+  draw()
+  replay()
+  busy(false)
+  const text = await findLever(WORLD, p, async () => { await new Promise((done) => setTimeout(done)); return mine === ticket })
+  if (mine !== ticket) return
+  leverText = lever.textContent = text
+  tell()
+}
+
+const evaluate = (p, n) => {
+  const outcomes = simulateMany(WORLD, p, n)
+  return { params: p, outcomes, s: summarise(WORLD, p, outcomes) }
+}
+let leverText = ''
+let tell = () => {}
+
+const pct = (x) => (x > 0.99 && x < 1 ? 'over 99%' : x > 0 && x < 0.01 ? 'under 1%' : `${Math.round(100 * x)}%`)
+function draw() {
+  const { s, params } = result
+  hero.textContent = pct(s.chance)
+  heroNote.textContent = `chance of hitting the goal. ${goalParam.label}: ${goalText()}`
+  verdict.textContent = verdictOf(WORLD, s, params)
+  pin.textContent = pinned ? 'Unpin' : 'Pin to compare'
+  change.textContent = pinned ? `${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}. Now: ${pct(s.chance)}, typically ${num(s.p50)}${spaced(WORLD.outcome.unit)}.` : ''
+  histogram()
+}
+
+function histogram() {
+  const sets = [result, ...(pinned ? [pinned] : [])]
+  const goal = result.params[WORLD.goal]
+  const all = sets.flatMap((r) => r.outcomes)
+  const whole = all.every(Number.isInteger) && Number.isInteger(goal)
+  const ends = sets.flatMap((r) => { const o = Float64Array.from(r.outcomes).sort(); return [quantile(o, 0.005), quantile(o, 0.995)] })
+  const range = Math.max(...ends) - Math.min(...ends) || 1
+  const unit = 10 ** Math.floor(Math.log10(range / 24))
+  let step = unit * [1, 2, 5, 10].find((k) => (unit * k * 24) >= range)
+  if (whole) step = Math.max(1, Math.round(step))
+  // Bins are counted from the goal, so no bar mixes hits and misses.
+  const slot = (x) => (lower ? Math.ceil((x - goal) / step - 1e-9) : Math.floor((x - goal) / step + 1e-9))
+  const met = (i) => (lower ? i <= 0 : i >= 0)
+  const hits = (x) => (lower ? x <= goal : x >= goal)
+  let [first, final] = [slot(Math.min(...ends)), slot(Math.max(...ends))]
+  const other = lower ? 1 : -1
+  if (all.some(hits)) { first = Math.min(first, 0); final = Math.max(final, 0) }
+  if (all.some((x) => !hits(x))) { first = Math.min(first, other); final = Math.max(final, other) }
+  const count = final - first + 1
+  const bins = sets.map((r) => {
+    const b = new Array(count).fill(0)
+    for (const x of r.outcomes) b[Math.min(final, Math.max(first, slot(x))) - first] += RUNS / r.outcomes.length
+    return b
+  })
+  const places = Math.max(0, -Math.floor(Math.log10(step) + 1e-9))
+  const from = (i) => goal + (first + i - (lower ? 1 : 0)) * step
+  const W = Math.max(260, chart.clientWidth || 560)
+  const [H, base] = [214, 176]
+  const top = Math.max(...bins.flat())
+  const w = W / count
+  const y = (n) => base - (n / top) * (base - 24)
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${WORLD.outcome.label}: ${pct(result.s.chance)} of runs hit the goal, and 8 of 10 fall between ${num(result.s.p10)} and ${num(result.s.p90)}` })
+  root.append(svg('line', { x1: 0, x2: W, y1: base, y2: base, stroke: 'var(--axis)' }))
+  const name = (i) => {
+    const floor = WORLD.outcome.floor ?? -Infinity
+    let [a, b] = whole ? (lower ? [from(i) + 1, from(i) + step] : [from(i), from(i) + step - 1]) : [from(i), from(i) + step]
+    if (b <= floor) return plain(floor, places)
+    a = Math.max(a, floor)
+    if (i === count - 1 && all.some((x) => slot(x) > final)) return `${plain(a, places)} or more`
+    if (i === 0 && all.some((x) => slot(x) < first)) return `${plain(b, places)} or less`
+    return a === b ? plain(a, places) : `${plain(a, places)} to ${plain(b, places)}`
+  }
+  const meets = (i) => met(first + i)
+  bins[0].forEach((n, i) => {
+    if (n) {
+      const h = base - y(n)
+      const r = Math.min(4, h, w / 3)
+      const [x0, x1] = [i * w + 1, (i + 1) * w - 1]
+      root.append(svg('path', { d: `M${x0} ${base}V${y(n) + r}Q${x0} ${y(n)} ${x0 + r} ${y(n)}H${x1 - r}Q${x1} ${y(n)} ${x1} ${y(n) + r}V${base}Z`, fill: meets(i) ? 'var(--main)' : 'var(--muted)' }))
+    }
+    if (i % Math.ceil((count * 46) / W) === 0) root.append(svg('text', { x: i * w + w / 2, y: base + 18, 'text-anchor': 'middle' }, plain(Math.max(WORLD.outcome.floor ?? -Infinity, whole && lower ? from(i) + 1 : from(i)), places)))
+  })
+  if (pinned) {
+    const d = bins[1].map((n, i) => `${i ? 'L' : 'M'}${i * w} ${y(n)}H${(i + 1) * w}`).join('')
+    root.append(svg('path', { d, fill: 'none', stroke: 'var(--before)', 'stroke-width': 2 }))
+  }
+  const gx = ((lower ? 1 : 0) - first) * w
+  if (gx >= 0 && gx <= W) {
+    root.append(svg('line', { x1: gx, x2: gx, y1: 12, y2: base, stroke: 'var(--ink)', 'stroke-dasharray': '4 4' }))
+    root.append(svg('text', { x: gx + (gx > W * 0.75 ? -6 : 6), y: 14, 'text-anchor': gx > W * 0.75 ? 'end' : 'start', style: 'fill:var(--ink);font-weight:700' }, `Goal ${plain(goal, 2)}`))
+  }
+  bins[0].forEach((n, i) => {
+    const hit = svg('rect', { x: i * w, y: 0, width: w, height: base, fill: 'transparent' })
+    hit.addEventListener('pointermove', (e) => {
+      tip.textContent = `${name(i)}${spaced(WORLD.outcome.unit)}: ${((100 * n) / RUNS).toFixed(1)}% of runs${pinned ? `, pinned ${((100 * bins[1][i]) / RUNS).toFixed(1)}%` : ''}`
+      tip.style.opacity = 1
+      tip.style.left = `${Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`
+      tip.style.top = `${e.clientY - 40}px`
+    })
+    hit.addEventListener('pointerleave', () => { tip.style.opacity = 0 })
+    root.append(hit)
+  })
+  root.append(svg('text', { x: W / 2, y: H - 4, 'text-anchor': 'middle' }, `${WORLD.outcome.label}`))
+  chart.replaceChildren(root)
+  const key = (color, text) => { const i = el('i'); i.style.background = color; return el('span', { className: 'key' }, i, text) }
+  legend.replaceChildren(key('var(--main)', 'Hits the goal'), key('var(--muted)', 'Misses'), ...(pinned ? [key('var(--before)', pinLabel)] : []))
+  $('table').replaceChildren(el('table', {},
+    el('tr', {}, ...[WORLD.outcome.label, 'Share of runs', ...(pinned ? ['Pinned'] : [])].map((t) => el('th', { textContent: t }))),
+    ...bins[0].map((n, i) => el('tr', {}, ...[name(i), `${((100 * n) / RUNS).toFixed(1)}%`, ...(pinned ? [`${((100 * bins[1][i]) / RUNS).toFixed(1)}%`] : [])].map((t) => el('td', { textContent: t }))))))
+}
+
+// ---- the stage -------------------------------------------------------------------------
+let film = null
+let at = 0
+let playing = !calm
+const LENGTH = 16 // seconds
+function replay() {
+  for (const b of moods.children) b.setAttribute('aria-pressed', String(b.dataset.mood === mood))
+  const r = runOne(WORLD, result.params, result.s.replay[mood], true)
+  let events = r.events.slice().sort((a, b) => a.t - b.t)
+  let each = r.each ?? 1
+  const ids = new Set(events.map((e) => e.id))
+  if (ids.size > 420) { // Draw a fair sample of a very large run.
+    const keep = Math.ceil(ids.size / 420)
+    events = events.filter((e) => e.id % keep === 0)
+    each *= keep
+  }
+  const count = {}
+  const where = new Map()
+  const most = {}
+  for (const e of events) {
+    if (where.has(e.id)) count[where.get(e.id)]--
+    where.set(e.id, e.at)
+    count[e.at] = (count[e.at] ?? 0) + 1
+    most[e.at] = Math.max(most[e.at] ?? 0, count[e.at])
+  }
+  film = { events, most, each, end: r.end, outcome: r.outcome, goal: result.params[WORLD.goal], pos: new Map() }
+  at = calm ? 1 : 0
+  setPlaying(!calm)
+  stage.setAttribute('aria-label', `${mood} run: ${WORLD.outcome.label} ${num(r.outcome)}`)
+}
+const setPlaying = (on) => { playing = on; play.textContent = on ? 'Pause' : at >= 1 ? 'Replay' : 'Play' }
+play.onclick = () => { if (at >= 1) { at = 0; film?.pos.clear() } setPlaying(!playing) }
+scrub.oninput = () => { at = scrub.value / 1000; setPlaying(false) }
+
+const ctx = stage.getContext('2d')
+let ink = {}
+const readInk = () => {
+  const s = getComputedStyle(document.documentElement)
+  for (const k of ['main', 'before', 'muted', 'good', 'slab', 'side', 'ink', 'soft', 'sky', 'axis', 'page']) ink[k] = s.getPropertyValue(`--${k}`).trim()
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readInk)
+new MutationObserver(readInk).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+readInk()
+
+function place(width) {
+  const cols = width < 560 ? 2 : WORLD.stations.length
+  const rows = Math.ceil(WORLD.stations.length / cols)
+  const cell = width / cols
+  const height = rows === 1 ? Math.min(400, Math.max(290, width * 0.42)) : rows * 190
+  const row = height / rows
+  const skew = Math.min(46, cell * 0.16)
+  return { height, slabs: WORLD.stations.map((s, i) => {
+    const w = cell - skew - cell * 0.1
+    return { ...s, x: (i % cols) * cell + cell * 0.05, y: Math.floor(i / cols) * row + row * 0.3, w, h: row * 0.56, skew }
+  }) }
+}
+const spot = (slab, i, most) => {
+  const ratio = slab.w / (slab.h * 1.25)
+  const cols = Math.max(4, Math.ceil(Math.sqrt(Math.max(most, 1) * ratio)))
+  const rows = Math.max(3, Math.ceil(most / cols))
+  const u = ((i % cols) + 0.5) / cols
+  const v = (Math.floor(i / cols) + 0.5) / rows
+  return { x: slab.x + slab.skew * (1 - v) + u * slab.w, y: slab.y + v * slab.h, size: Math.min(26, (slab.w / cols) * 0.7, (slab.h / rows) * 0.8) }
+}
+const toneOf = (station, e) => (station.tone === 'good' ? ink.good : station.tone === 'lost' ? ink.muted : station.tone === 'wait' || e.flag ? ink.before : ink.main)
+
+function piece(x, y, size, lift, color, faded) {
+  ctx.globalAlpha = faded ? 0.75 : 1
+  ctx.fillStyle = 'rgba(0,0,0,.16)'
+  ctx.beginPath(); ctx.ellipse(x + size * 0.12, y, size * 0.5, size * 0.2, 0, 0, 7); ctx.fill()
+  y -= lift
+  ctx.fillStyle = color
+  if (WORLD.piece === 'card') {
+    const [w, h] = [size * 0.95, size * 0.72]
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h, w, h, size * 0.14); ctx.fill()
+    ctx.fillStyle = 'rgba(255,255,255,.75)'
+    ctx.fillRect(x - w * 0.32, y - h * 0.72, w * 0.64, h * 0.12)
+    ctx.fillRect(x - w * 0.32, y - h * 0.44, w * 0.4, h * 0.12)
+  } else {
+    ctx.beginPath(); ctx.moveTo(x - size * 0.4, y); ctx.quadraticCurveTo(x - size * 0.34, y - size * 0.85, x, y - size * 0.85)
+    ctx.quadraticCurveTo(x + size * 0.34, y - size * 0.85, x + size * 0.4, y); ctx.closePath(); ctx.fill()
+    ctx.beginPath(); ctx.arc(x, y - size * 1.02, size * 0.3, 0, 7); ctx.fill()
+  }
+  ctx.globalAlpha = 1
+}
+
+let last = 0
+function frame(now) {
+  requestAnimationFrame(frame)
+  const dt = Math.min(0.05, (now - last) / 1000)
+  last = now
+  if (!film || document.hidden) return
+  if (playing) { at = Math.min(1, at + dt / LENGTH); if (at >= 1) setPlaying(false) }
+  scrub.value = Math.round(at * 1000)
+  const t = at * film.end * 1.0001
+  clock.textContent = WORLD.clock(Math.min(t, film.end))
+
+  const width = stage.clientWidth
+  const { height, slabs } = place(width)
+  const dpr = Math.min(2, devicePixelRatio || 1)
+  if (stage.width !== Math.round(width * dpr) || stage.height !== Math.round(height * dpr)) {
+    stage.width = Math.round(width * dpr); stage.height = Math.round(height * dpr); stage.style.height = `${height}px`
+    film.pos.clear()
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+
+  const now_ = new Map()
+  for (const e of film.events) { if (e.t > t) break; now_.delete(e.id); now_.set(e.id, e) }
+  const groups = Object.fromEntries(slabs.map((s) => [s.id, []]))
+  for (const e of now_.values()) groups[e.at].push(e)
+
+  for (const s of slabs) {
+    const depth = 12
+    const path = (dy) => { ctx.beginPath(); ctx.moveTo(s.x + s.skew, s.y + dy); ctx.lineTo(s.x + s.skew + s.w, s.y + dy); ctx.lineTo(s.x + s.w, s.y + s.h + dy); ctx.lineTo(s.x, s.y + s.h + dy); ctx.closePath() }
+    ctx.lineJoin = 'round'
+    ctx.fillStyle = ctx.strokeStyle = ink.side; ctx.lineWidth = 10
+    path(depth); ctx.fill(); ctx.stroke()
+    ctx.fillStyle = ctx.strokeStyle = ink.slab
+    path(0); ctx.fill(); ctx.stroke()
+    ctx.textAlign = 'left'
+    ctx.fillStyle = ink.ink
+    ctx.font = `800 ${width < 700 ? 20 : 26}px ui-rounded, system-ui`
+    ctx.fillText(Math.round(groups[s.id].length * film.each).toLocaleString('en-US'), s.x + s.skew, s.y - 32)
+    ctx.fillStyle = ink.soft
+    ctx.font = '600 13px ui-rounded, system-ui'
+    ctx.fillText(s.label, s.x + s.skew, s.y - 15)
+  }
+  const pieces = []
+  for (const s of slabs) groups[s.id].forEach((e, i) => {
+    const to = spot(s, i, film.most[s.id])
+    let p = film.pos.get(e.id)
+    if (!p) film.pos.set(e.id, (p = { x: to.x, y: to.y, at: s.id, hop: 1 }))
+    if (p.at !== s.id) { p.at = s.id; p.hop = 0 }
+    const k = playing ? 1 - Math.exp(-dt * 7) : 1
+    p.x += (to.x - p.x) * k
+    p.y += (to.y - p.y) * k
+    p.hop = playing ? Math.min(1, p.hop + dt * 2) : 1
+    pieces.push([p, to.size, toneOf(s, e), s.tone === 'lost'])
+  })
+  pieces.sort((a, b) => a[0].y - b[0].y)
+  for (const [p, size, color, faded] of pieces) piece(p.x, p.y + size * 0.35, size, Math.sin(p.hop * Math.PI) * 26, color, faded)
+  if (at >= 1) {
+    const hit = lower ? film.outcome <= film.goal : film.outcome >= film.goal
+    const close = film.outcome !== film.goal && num(film.outcome) === num(film.goal)
+    const text = `${hit ? 'Goal hit' : 'Goal missed'}: ${close ? plain(film.outcome, digits + 1) : num(film.outcome)}${spaced(WORLD.outcome.unit)}`
+    ctx.font = '800 17px ui-rounded, system-ui'
+    ctx.textAlign = 'center'
+    const w = ctx.measureText(text).width + 32
+    ctx.fillStyle = ink.ink; ctx.beginPath(); ctx.roundRect(width / 2 - w / 2, 10, w, 34, 17); ctx.fill()
+    ctx.fillStyle = ink.page; ctx.fillText(text, width / 2, 33)
+  }
+  if (film.each > 1.01) {
+    ctx.fillStyle = ink.soft; ctx.font = '12px ui-rounded, system-ui'; ctx.textAlign = 'right'
+    ctx.fillText(`1 figure is about ${Math.round(film.each)} ${WORLD.piece === 'card' ? 'items' : 'people'}`, width - 12, height - 10)
+  }
+}
+
+addEventListener('resize', () => result && histogram())
+// A link pasted into a tab that already shows this page only changes the hash.
+addEventListener('hashchange', () => { if (!framed) location.reload() })
+/** Takes settings from outside the page. Anything unusable is left as it was. */
+function apply(settings) {
+  for (const p of WORLD.params) {
+    const v = p.id in settings ? parseSetting(p, settings[p.id]) : null
+    if (v === null) continue
+    params = { ...params, [p.id]: v }
+    examples.delete(p.id)
+    $(`p-${p.id}`).value = p.type === 'list' ? v.join(', ') : v
+  }
+  sync()
+  later()
+}
+
+// Claude reloads an open artifact when it is republished. Keep what the viewer had set.
+const hot = window.claude?.hot
+hot?.snapshot?.(() => ({ settings: Object.fromEntries(Object.entries(params).filter(([k]) => !examples.has(k))) }))
+hot?.ready?.((kept) => kept?.settings && apply(kept.settings))
+if (framed) joinChat()
+sync()
+run()
+requestAnimationFrame(frame)
+
+// ---- inside a chat (MCP Apps, spec 2026-01-26) -----------------------------------------
+// The host sends the settings the assistant chose. We send back what the user changes, so
+// the assistant can talk about the simulation that is on the screen.
+function joinChat() {
+  const waiting = new Map()
+  let next = 1
+  let told = ''
+  const post = (message) => window.parent.postMessage({ jsonrpc: '2.0', ...message }, '*')
+  const ask = (method, params) => new Promise((done) => { waiting.set(next, done); post({ id: next++, method, params }) })
+  const theme = (context) => { if (context?.theme === 'dark' || context?.theme === 'light') document.documentElement.dataset.theme = context.theme }
+  addEventListener('message', (event) => {
+    const m = event.data
+    if (event.source !== window.parent || m?.jsonrpc !== '2.0') return
+    if (m.id !== undefined && !m.method) { waiting.get(m.id)?.(m.result); waiting.delete(m.id) }
+    if (m.method === 'ui/notifications/tool-input' && m.params?.arguments) apply(m.params.arguments)
+    if (m.method === 'ui/notifications/tool-result' && m.params?.structuredContent?.settings) apply(m.params.structuredContent.settings)
+    if (m.method === 'ui/notifications/host-context-changed') theme(m.params)
+    if (m.method === 'ui/resource-teardown') post({ id: m.id, result: {} })
+  })
+  ask('ui/initialize', { appInfo: { name: 'simulate-anything', version: '1' }, appCapabilities: {}, protocolVersion: '2026-01-26' }).then((host) => {
+    if (!host) return
+    document.body.classList.add('chat')
+    theme(host.hostContext)
+    post({ method: 'ui/notifications/initialized' })
+    new ResizeObserver(() => post({ method: 'ui/notifications/size-changed', params: { width: document.body.scrollWidth, height: document.querySelector('main').offsetHeight } })).observe(document.querySelector('main'))
+    if (host.hostCapabilities?.updateModelContext) {
+      tell = () => {
+        const text = summaryText()
+        if (text !== told) ask('ui/update-model-context', { content: [{ type: 'text', text }] })
+        told = text
+      }
+    }
+  })
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<main class="start">
+<h1>When will it ship?<br>Ask your own history.</h1>
+<p class="lead">We read how many items your team finished each week, then replay those weeks 1,000 times.</p>
+<section class="panel">
+<form id="gh"><label for="repo"><h2>A public GitHub project</h2></label>
+<div class="row"><input id="repo" type="text" placeholder="owner/repo or a milestone link" autocomplete="off" spellcheck="false" required><button class="primary">Look up</button></div></form>
+<div id="pick" class="row" hidden><label for="scope">What should ship?</label><select id="scope"></select><button id="go" class="primary">Forecast it</button></div>
+</section>
+<section class="panel">
+<h2>A Jira, Linear or other CSV export</h2>
+<label class="drop" id="drop" for="file">Drop the file here, or click to choose it<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+<div id="columns" class="row" hidden><label for="c-created">Created date</label><select id="c-created"></select><label for="c-finished">Finished date</label><select id="c-finished"></select><button id="use" class="primary">Forecast it</button></div>
+<p class="soft">The file never leaves your browser. It needs a created date and a finished date for each item.</p>
+</section>
+<p id="say" role="status" class="verdict"></p>
+<div id="found" class="panel" hidden><p id="what" class="verdict"></p><p id="notes" class="soft"></p><div class="row"><a id="when" class="button primary">See when it ships</a><a id="much" class="button">How much fits by a date?</a></div></div>
+<p class="soft"><a href="./">All simulations</a></p>
+</main>

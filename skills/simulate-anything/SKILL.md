@@ -1,6 +1,6 @@
 ---
 name: simulate-anything
-description: Turn a decision or what-if question into a playable simulation in one HTML file, with sliders, a range of outcomes and visible assumptions. Use when someone asks when a project will ship, how many people a queue or launch needs, whether to change a signup flow, price, plan or process, or says "simulate", "what if", "how likely" or "model this".
+description: Turn a decision or what-if question into a playable simulation in one HTML file, with sliders, a range of outcomes and visible assumptions. Use when someone asks when a project will ship, how many people a queue or launch needs, whether all teams will be ready, what an AI feature will cost, whether to change a signup flow or price, or says "simulate", "what if", "how likely" or "model this".
 license: MIT
 ---
 
@@ -25,21 +25,31 @@ confirmed. The page marks the rest "Example number. Please check."
 
 | Question | World |
 |---|---|
-| When will it be done? Can we promise this date? | `worlds/ship-date` |
-| What if we cut or add signup steps? | `worlds/signup-funnel` |
-| Can we raise the price? | `worlds/price-rise` |
-| How many people do we need? Will the live chat or phone queue hold? | `worlds/support-launch` |
+| When will it be done? Can we promise this date? | `ship-date` |
+| How much can we finish by a fixed date? | `how-much` |
+| Will every team be ready on launch day? | `launch-together` |
+| Can we raise the price? | `price-rise` |
+| Will an AI feature eat our margin? | `ai-cost` |
+| What if we cut or add signup steps? | `signup-funnel` |
+| How many people do we need? Will the live chat or phone queue hold? | `support-launch` |
 
-If one fits, set the user's numbers and build:
+**Use real history when there is any.** It beats asking for numbers:
 
 ```sh
-node scripts/build.mjs worlds/ship-date/world.js -o ~/ship-date.html \
+node scripts/cli.mjs github owner/repo --milestone 12 -o ~/ship-date.html
+node scripts/cli.mjs csv ~/Downloads/export.csv -o ~/ship-date.html
+```
+
+Otherwise set the user's numbers:
+
+```sh
+node scripts/cli.mjs ship-date -o ~/ship-date.html \
   --set backlog=62 --set history=4,6,3,7,5,2,6,5 --set growth=0 --set deadline=14
 ```
 
-The build prints the chance, the range, what matters most and every setting that
-is still an example. If one of those matters, ask the user about it before you
-report a result. For a ship date, always ask how often finished work uncovers
+The command prints the chance, the range, what matters most and every setting
+that is still an example. If one of those matters, ask the user about it before
+you report a result. For a ship date, always ask how often finished work uncovers
 more work: it can turn a safe date into an unlikely one.
 
 For support, ask whether it is live (chat, phone) or a backlog (email, tickets).
@@ -51,7 +61,8 @@ user's project as `<id>/world.js`. It is one small file with no imports.
 
 ## 3. Check it
 
-For a new world, run `node scripts/check.mjs path/to/<id>/world.js`. It must have at least one check with an answer
+For a new world, run `node scripts/check.mjs path/to/<id>/world.js`, then build
+it with `node scripts/build.mjs path/to/<id>/world.js -o out.html`. It must have at least one check with an answer
 you worked out by hand or from a published formula. Fix the model when a check
 fails. Never widen the tolerance to make it pass.
 
@@ -62,7 +73,7 @@ Decide this yourself. Do not make the user choose or run anything.
 | You are in | Do this |
 |---|---|
 | Any session with a tool that publishes Claude artifacts | Publish the built file unchanged. It starts private to the user |
-| A session on the user's own computer | Build with `--open`, which opens their browser |
+| A session on the user's own computer | Open the saved file in their browser, for example with `open` or `xdg-open` |
 | A remote or sandboxed session without either | Give them the file as an attachment or a path |
 
 If one way fails, use the next. The file always works by itself.

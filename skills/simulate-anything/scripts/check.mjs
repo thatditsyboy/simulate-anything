@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Rng, defaults, runOne, simulateMany, summarise } from '../runtime/sim.js'
+import { Rng, defaults, runOne, simulateMany, summarise, verdictOf } from '../runtime/sim.js'
 
 const root = new URL('../worlds/', import.meta.url)
 
@@ -25,7 +25,7 @@ export async function checkWorld(target) {
   need(world.missing?.length >= 2, 'list at least two things the model leaves out')
   need(world.checks?.length >= 1, 'add at least one check with a known answer')
   need(world.params.some((p) => p.id === world.goal), 'goal must name a param')
-  for (const p of world.params) if (p.type !== 'list') need(p.value >= p.min && p.value <= p.max, `${p.id}: default is outside its range`)
+  for (const p of world.params) if (!p.type) need(p.value >= p.min && p.value <= p.max, `${p.id}: default is outside its range`)
 
   const params = defaults(world)
   const began = performance.now()
@@ -36,7 +36,7 @@ export async function checkWorld(target) {
   const s = summarise(world, params, outcomes)
   need(s.p10 !== s.p90, 'defaults give the same outcome almost every time, so there is nothing to explore')
   need(s.chance > 0.05 && s.chance < 0.95, `default goal is met in ${Math.round(100 * s.chance)}% of runs; pick one that is in doubt`)
-  need(typeof world.verdict(s, params) === 'string', 'verdict must return text')
+  need(typeof verdictOf(world, s, params) === 'string', 'verdict must return text')
 
   need(typeof world.clock === 'function', 'missing clock(t)')
   const places = new Set(world.stations.map((x) => x.id))
@@ -50,7 +50,7 @@ export async function checkWorld(target) {
   }
   // The ends of every slider must not crash or hang.
   for (const p of world.params) {
-    if (p.type === 'list') continue
+    if (p.type) continue
     for (const value of [p.min, p.max]) {
       const r = runOne(world, { ...params, [p.id]: value }, 0, true)
       need(Number.isFinite(r.outcome), `${p.id}=${value} gives ${r.outcome}`)
@@ -59,7 +59,7 @@ export async function checkWorld(target) {
   // Random corners: several sliders at their ends together.
   const rng = new Rng(99)
   for (let k = 0; k < 40; k++) {
-    const mix = Object.fromEntries(world.params.map((p) => [p.id, p.type === 'list' ? p.value : k === 0 ? p.min : k === 1 ? p.max : rng.pick([p.min, p.value, p.max])]))
+    const mix = Object.fromEntries(world.params.map((p) => [p.id, p.type ? p.value : k === 0 ? p.min : k === 1 ? p.max : rng.pick([p.min, p.value, p.max])]))
     const r = runOne(world, mix, k)
     need(Number.isFinite(r.outcome), `outcome is ${r.outcome} with ${JSON.stringify(mix)}`)
   }

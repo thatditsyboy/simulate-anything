@@ -21,7 +21,7 @@ const digits = WORLD.outcome.digits ?? 0
 const plain = (x, d = digits) => x.toLocaleString('en-US', { maximumFractionDigits: d })
 const num = (x) => (x > (WORLD.outcome.cap ?? Infinity) ? `more than ${plain(WORLD.outcome.cap)}` : plain(x))
 const spaced = (unit) => (!unit || unit.startsWith('%') ? unit ?? '' : ` ${unit}`)
-const show = (p, v) => `${v.toLocaleString('en-US')}${spaced(p.unit)}`
+const show = (p, v) => p.type === 'date' ? (v ? words.dateAfter(v, 0) : 'not set') : `${v.toLocaleString('en-US')}${spaced(p.unit)}`
 const lower = WORLD.outcome.better === 'lower'
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -30,7 +30,8 @@ const read = (get) => Object.fromEntries(WORLD.params.map((p) => [p.id, parseSet
 const fromHash = new URLSearchParams(location.hash.slice(1))
 let params = read((id) => fromHash.get(id))
 // Settings nobody has confirmed: still the example that came with the world.
-const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && !fromHash.has(id)))
+const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && !fromHash.has(id) && WORLD.params.find((p) => p.id === id).type !== 'date'))
+const askable = WORLD.params.filter((p) => p.type !== 'date').length
 let pinned = null
 let pinLabel = 'Pinned plan'
 let touched = false
@@ -55,29 +56,37 @@ moods.setAttribute('aria-label', 'Which run to watch')
 const fields = el('div')
 for (const p of WORLD.params) {
   const id = `p-${p.id}`
-  const out = el('output', { id: `${id}-out` })
   const list = p.type === 'list'
-  const input = el('input', list ? { id, type: 'text', value: params[p.id].join(', ') } : { id, type: 'range', min: p.min, max: p.max, step: p.step, value: params[p.id] })
-  const label = el('label', { htmlFor: id }, p.label, out)
+  const out = p.type ? el('output', { id: `${id}-out` }) : el('input', { id: `${id}-out`, type: 'number', min: p.min, max: p.max, step: p.step })
+  if (!p.type) out.setAttribute('aria-label', `${p.label}, exact`)
+  const input = el('input', p.type === 'date' ? { id, type: 'date', value: params[p.id] } : list ? { id, type: 'text', value: params[p.id].join(', ') } : { id, type: 'range', min: p.min, max: p.max, step: p.step, value: params[p.id] })
+  const unit = p.type ? '' : (p.unit ?? '')
+  const label = el('div', { className: 'head' }, el('label', { htmlFor: id, textContent: p.label }), el('span', {}, out, unit && el('span', { textContent: unit.startsWith('%') || !unit ? unit : ` ${unit}` })))
   const problem = el('div', { className: 'soft', role: 'alert' })
   const guess = el('div', { className: 'guess', id: `${id}-guess`, textContent: 'Example number. Please check.' })
-  input.addEventListener('input', () => {
-    const v = parseSetting(p, input.value)
-    input.setAttribute('aria-invalid', String(v === null))
-    problem.textContent = v === null ? 'Use numbers like 5, 3, 6. The results still show the last good list.' : ''
+  const change = (from) => {
+    const v = parseSetting(p, from.value)
+    from.setAttribute('aria-invalid', String(v === null))
+    problem.textContent = v !== null ? '' : `${list ? 'Use numbers like 5, 3, 6.' : `Use a number from ${p.min} to ${p.max}.`} The results still show the last good value.`
     if (v === null) return
     examples.delete(p.id)
     params = { ...params, [p.id]: v }
-    sync()
+    if (from === out) input.value = v
+    sync(from)
     later()
-  })
+  }
+  input.addEventListener('input', () => change(input))
+  if (!p.type) out.addEventListener('input', () => change(out))
   fields.append(el('div', { className: 'field' }, label, input, problem, guess, ...(p.help ? [el('div', { className: 'soft', textContent: p.help })] : [])))
 }
-const sync = () => {
-  for (const p of WORLD.params) $(`p-${p.id}-out`).textContent = p.type === 'list' ? `${params[p.id].length} ${p.of ?? 'values'}` : show(p, params[p.id])
+const sync = (typing) => {
+  for (const p of WORLD.params) {
+    const out = $(`p-${p.id}-out`)
+    if (!p.type) { if (out !== typing) { out.value = params[p.id]; out.setAttribute('aria-invalid', 'false') } } else out.textContent = p.type === 'list' ? `${params[p.id].length} ${p.of ?? 'values'}` : show(p, params[p.id])
+  }
   // On an untouched demo everything is an example, so one note says it. After that, flag each one.
-  for (const p of WORLD.params) $(`p-${p.id}-guess`).hidden = examples.size === WORLD.params.length || !examples.has(p.id)
-  demoNote.hidden = examples.size !== WORLD.params.length
+  for (const p of WORLD.params) $(`p-${p.id}-guess`).hidden = examples.size === askable || !examples.has(p.id)
+  demoNote.hidden = examples.size !== askable
 }
 
 const demoNote = el('p', { className: 'guess', textContent: 'These are example numbers. Change them to yours.' })
@@ -110,7 +119,7 @@ const goalParam = WORLD.params.find((p) => p.id === WORLD.goal)
 const goalText = () => show(goalParam, result.params[WORLD.goal])
 const summaryText = () => [
   `*${WORLD.title}*`,
-  [WORLD.verdict(result.s, result.params), leverText].filter(Boolean).join(' '),
+  [verdictOf(WORLD, result.s, result.params), leverText].filter(Boolean).join(' '),
   `Chance of hitting the goal (${goalText()}): ${pct(result.s.chance)}. In 8 of 10 runs: ${num(result.s.p10)} to ${num(result.s.p90)}${spaced(WORLD.outcome.unit)}.`,
   ...(pinned ? [`${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}.`] : []),
   `Inputs: ${WORLD.params.map((p) => `${p.label.toLowerCase()} ${p.type === 'list' ? result.params[p.id].join('/') : show(p, result.params[p.id])}${examples.has(p.id) ? ' (example, not checked)' : ''}`).join('; ')}`,
@@ -158,7 +167,7 @@ const tip = el('div', { id: 'tip' })
 document.body.append(el('main', {},
   el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
   el('div', { className: 'grid' },
-    el('div', {},
+    el('div', { className: 'left' },
       el('section', { className: 'panel stage' }, stage, el('div', { className: 'row bar' }, play, scrub, clock, moods)),
       answer = el('section', { className: 'panel answer' },
         el('div', {}, hero, heroNote, verdict, lever, change, pin),
@@ -200,7 +209,9 @@ async function run() {
   replay()
   busy(false)
   const text = await findLever(WORLD, p, async () => { await new Promise((done) => setTimeout(done)); return mine === ticket })
-  if (mine === ticket) leverText = lever.textContent = text
+  if (mine !== ticket) return
+  leverText = lever.textContent = text
+  tell()
 }
 
 const evaluate = (p, n) => {
@@ -208,13 +219,14 @@ const evaluate = (p, n) => {
   return { params: p, outcomes, s: summarise(WORLD, p, outcomes) }
 }
 let leverText = ''
+let tell = () => {}
 
 const pct = (x) => (x > 0.99 && x < 1 ? 'over 99%' : x > 0 && x < 0.01 ? 'under 1%' : `${Math.round(100 * x)}%`)
 function draw() {
   const { s, params } = result
   hero.textContent = pct(s.chance)
-  heroNote.textContent = `chance of hitting the goal: ${goalText()}`
-  verdict.textContent = WORLD.verdict(s, params)
+  heroNote.textContent = `chance of hitting the goal. ${goalParam.label}: ${goalText()}`
+  verdict.textContent = verdictOf(WORLD, s, params)
   pin.textContent = pinned ? 'Unpin' : 'Pin to compare'
   change.textContent = pinned ? `${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}. Now: ${pct(s.chance)}, typically ${num(s.p50)}${spaced(WORLD.outcome.unit)}.` : ''
   histogram()
@@ -254,7 +266,10 @@ function histogram() {
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${WORLD.outcome.label}: ${pct(result.s.chance)} of runs hit the goal, and 8 of 10 fall between ${num(result.s.p10)} and ${num(result.s.p90)}` })
   root.append(svg('line', { x1: 0, x2: W, y1: base, y2: base, stroke: 'var(--axis)' }))
   const name = (i) => {
-    const [a, b] = whole ? (lower ? [from(i) + 1, from(i) + step] : [from(i), from(i) + step - 1]) : [from(i), from(i) + step]
+    const floor = WORLD.outcome.floor ?? -Infinity
+    let [a, b] = whole ? (lower ? [from(i) + 1, from(i) + step] : [from(i), from(i) + step - 1]) : [from(i), from(i) + step]
+    if (b <= floor) return plain(floor, places)
+    a = Math.max(a, floor)
     if (i === count - 1 && all.some((x) => slot(x) > final)) return `${plain(a, places)} or more`
     if (i === 0 && all.some((x) => slot(x) < first)) return `${plain(b, places)} or less`
     return a === b ? plain(a, places) : `${plain(a, places)} to ${plain(b, places)}`
@@ -267,7 +282,7 @@ function histogram() {
       const [x0, x1] = [i * w + 1, (i + 1) * w - 1]
       root.append(svg('path', { d: `M${x0} ${base}V${y(n) + r}Q${x0} ${y(n)} ${x0 + r} ${y(n)}H${x1 - r}Q${x1} ${y(n)} ${x1} ${y(n) + r}V${base}Z`, fill: meets(i) ? 'var(--main)' : 'var(--muted)' }))
     }
-    if (i % Math.ceil((count * 46) / W) === 0) root.append(svg('text', { x: i * w + w / 2, y: base + 18, 'text-anchor': 'middle' }, plain(whole && lower ? from(i) + 1 : from(i), places)))
+    if (i % Math.ceil((count * 46) / W) === 0) root.append(svg('text', { x: i * w + w / 2, y: base + 18, 'text-anchor': 'middle' }, plain(Math.max(WORLD.outcome.floor ?? -Infinity, whole && lower ? from(i) + 1 : from(i)), places)))
   })
   if (pinned) {
     const d = bins[1].map((n, i) => `${i ? 'L' : 'M'}${i * w} ${y(n)}H${(i + 1) * w}`).join('')
@@ -459,13 +474,10 @@ function frame(now) {
 addEventListener('resize', () => result && histogram())
 // A link pasted into a tab that already shows this page only changes the hash.
 addEventListener('hashchange', () => { if (!framed) location.reload() })
-// Claude reloads an open artifact when it is republished. Keep what the viewer had set.
-const hot = window.claude?.hot
-hot?.snapshot?.(() => ({ params, checked: WORLD.params.map((p) => p.id).filter((id) => !examples.has(id)) }))
-hot?.ready?.((kept) => {
-  if (!kept?.checked) return
+/** Takes settings from outside the page. Anything unusable is left as it was. */
+function apply(settings) {
   for (const p of WORLD.params) {
-    const v = kept.checked.includes(p.id) ? parseSetting(p, kept.params?.[p.id]) : null
+    const v = p.id in settings ? parseSetting(p, settings[p.id]) : null
     if (v === null) continue
     params = { ...params, [p.id]: v }
     examples.delete(p.id)
@@ -473,7 +485,48 @@ hot?.ready?.((kept) => {
   }
   sync()
   later()
-})
+}
+
+// Claude reloads an open artifact when it is republished. Keep what the viewer had set.
+const hot = window.claude?.hot
+hot?.snapshot?.(() => ({ settings: Object.fromEntries(Object.entries(params).filter(([k]) => !examples.has(k))) }))
+hot?.ready?.((kept) => kept?.settings && apply(kept.settings))
+if (framed) joinChat()
 sync()
 run()
 requestAnimationFrame(frame)
+
+// ---- inside a chat (MCP Apps, spec 2026-01-26) -----------------------------------------
+// The host sends the settings the assistant chose. We send back what the user changes, so
+// the assistant can talk about the simulation that is on the screen.
+function joinChat() {
+  const waiting = new Map()
+  let next = 1
+  let told = ''
+  const post = (message) => window.parent.postMessage({ jsonrpc: '2.0', ...message }, '*')
+  const ask = (method, params) => new Promise((done) => { waiting.set(next, done); post({ id: next++, method, params }) })
+  const theme = (context) => { if (context?.theme === 'dark' || context?.theme === 'light') document.documentElement.dataset.theme = context.theme }
+  addEventListener('message', (event) => {
+    const m = event.data
+    if (event.source !== window.parent || m?.jsonrpc !== '2.0') return
+    if (m.id !== undefined && !m.method) { waiting.get(m.id)?.(m.result); waiting.delete(m.id) }
+    if (m.method === 'ui/notifications/tool-input' && m.params?.arguments) apply(m.params.arguments)
+    if (m.method === 'ui/notifications/tool-result' && m.params?.structuredContent?.settings) apply(m.params.structuredContent.settings)
+    if (m.method === 'ui/notifications/host-context-changed') theme(m.params)
+    if (m.method === 'ui/resource-teardown') post({ id: m.id, result: {} })
+  })
+  ask('ui/initialize', { appInfo: { name: 'simulate-anything', version: '1' }, appCapabilities: {}, protocolVersion: '2026-01-26' }).then((host) => {
+    if (!host) return
+    document.body.classList.add('chat')
+    theme(host.hostContext)
+    post({ method: 'ui/notifications/initialized' })
+    new ResizeObserver(() => post({ method: 'ui/notifications/size-changed', params: { width: document.body.scrollWidth, height: document.querySelector('main').offsetHeight } })).observe(document.querySelector('main'))
+    if (host.hostCapabilities?.updateModelContext) {
+      tell = () => {
+        const text = summaryText()
+        if (text !== told) ask('ui/update-model-context', { content: [{ type: 'text', text }] })
+        told = text
+      }
+    }
+  })
+}

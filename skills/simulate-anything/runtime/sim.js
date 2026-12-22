@@ -96,10 +96,20 @@ export function parseSetting(p, raw) {
     const list = (Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/).filter(Boolean)).map(Number)
     return list.length && list.length <= 200 && list.every((x) => Number.isFinite(x) && x >= 0) && list.some((x) => x > 0) ? list : null
   }
+  if (p.type === 'date') {
+    if (raw === '') return ''
+    return /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw : null
+  }
   const v = raw === '' || raw === null || raw === undefined ? NaN : Number(raw)
   if (!Number.isFinite(v) || v < p.min || v > p.max) return null
   return +(p.min + Math.round((v - p.min) / p.step) * p.step).toFixed(6)
 }
+
+/** Helpers a verdict may use. Dates are UTC, so a forecast reads the same everywhere. */
+export const words = {
+  dateAfter: (start, weeks) => new Date(Date.parse(start) + weeks * 7 * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
+}
+export const verdictOf = (world, s, params) => world.verdict(s, params, words)
 
 /** The smallest move of the world's lever that makes the goal about 85% likely. */
 export async function findLever(world, params, pause = async () => true) {
