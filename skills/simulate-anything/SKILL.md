@@ -27,7 +27,8 @@ and mark its slider help text "Our guess, please check".
 |---|---|
 | When will it be done? Can we promise this date? | `worlds/ship-date` |
 | What if we cut or add signup steps? | `worlds/signup-funnel` |
-| How many people do we need? Will the queue hold? | `worlds/support-launch` |
+| Can we raise the price? | `worlds/price-rise` |
+| How many people do we need? Will the live chat or phone queue hold? | `worlds/support-launch` |
 
 If one fits, set the user's numbers and build:
 
@@ -35,6 +36,9 @@ If one fits, set the user's numbers and build:
 node scripts/build.mjs worlds/ship-date/world.js -o ~/ship-date.html \
   --set backlog=62 --set history=4,6,3,7,5,2,6,5 --set deadline=14
 ```
+
+For support, ask whether it is live (chat, phone) or a backlog (email, tickets).
+The world covers live queues only.
 
 Do not force a question into the wrong world. If none fits, read
 [references/worlds.md](references/worlds.md) and write a new `world.js` in the

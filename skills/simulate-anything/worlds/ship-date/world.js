@@ -9,6 +9,7 @@ export default {
   author: 'thatditsyboy',
   piece: 'card',
   goal: 'deadline',
+  lever: { param: 'backlog', direction: -1, say: (v, p) => `cut ${p.backlog - v} item${p.backlog - v === 1 ? '' : 's'}` },
   outcome: { label: 'Weeks to finish', unit: 'weeks', better: 'lower', digits: 0 },
   params: [
     { id: 'backlog', label: 'Items left', min: 5, max: 200, step: 1, value: 40 },
@@ -30,10 +31,9 @@ export default {
   ],
   missing: ['Holidays, sick leave and people joining or leaving', 'Blocked items and dependencies on other teams', 'Time from done to live'],
   verdict: (s, p) => {
-    const date = s.p85 >= HORIZON ? 'more than three years' : `${s.p85} weeks`
-    if (s.chance >= 0.85) return `Week ${p.deadline} is a date you can defend.`
-    if (s.chance >= 0.5) return `Week ${p.deadline} is a coin flip with better odds. For 85% confidence, say ${date}.`
-    return `Week ${p.deadline} needs luck. For 85% confidence, say ${date}, or cut scope.`
+    const date = s.p85 >= HORIZON ? 'At this pace it takes more than three years.' : `85% likely by week ${s.p85}.`
+    if (s.chance >= 0.85) return `${date} Week ${p.deadline} is a date you can defend.`
+    return `${date} Week ${p.deadline} ${s.chance >= 0.5 ? 'is likelier than not, but far from safe.' : 'needs luck.'}`
   },
   simulate(p, rng, { trace }) {
     let left = p.backlog
@@ -66,6 +66,7 @@ export default {
     return { outcome: week, finished, events, end: week }
   },
   checks: [
+    { name: 'Exact answer by convolution: 60 items are done by week 18 in 92.0% of futures', params: { backlog: 60, history: [3, 5, 2, 6, 4, 0, 5, 4, 3, 8], growth: 0, focus: 100 }, runs: 6000, measure: (r) => (r.outcome <= 18 ? 100 : 0), expected: 91.99, tolerance: 1.5 },
     { name: 'Steady team, no surprises: 40 items at 5 a week is 8 weeks', params: { backlog: 40, history: [5], growth: 0, focus: 100 }, measure: (r) => r.outcome, expected: 8, tolerance: 0 },
     { name: 'Uncovered work follows the geometric series: 40 / (1 - 0.2) = 50 items', params: { backlog: 40, history: [5], growth: 20, focus: 100 }, measure: (r) => r.finished, expected: 50, tolerance: 0.6 },
   ],

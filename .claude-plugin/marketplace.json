@@ -1,6 +1,7 @@
 {
   "name": "thatditsyboy-simulate-anything",
   "owner": { "name": "Abhishek Sarkar" },
+  "description": "Turn decisions into playable simulations",
   "plugins": [
     { "name": "simulate-anything", "source": "./", "description": "Turn a decision into a playable simulation" }
   ]

@@ -9,6 +9,8 @@ imports. Copy the closest existing one and change it.
 | `piece` | `person` or `card`: how things are drawn |
 | `params` | Sliders: `id, label, min, max, step, value, unit, help`. Or `type: 'list'` for past data |
 | `goal` | The `id` of the param that holds the goal |
+| `lever` | Optional. `{ param, direction: 1 or -1, say(value, p) }`: the page finds how far that slider must move for an 85% chance |
+| `baseline` | Optional. `{ label, params }`: a plan to compare against from the start, such as doing nothing |
 | `outcome` | `label`, `unit`, `better: 'lower' or 'higher'`, `digits` |
 | `stations` | Places on the stage, left to right. `tone` is `good`, `lost` or `wait` |
 | `clock(t)` | Text for a moment in time |

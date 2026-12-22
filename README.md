@@ -20,6 +20,7 @@ summary into your roadmap review.
 | Question | Who asks it | Open |
 |---|---|---|
 | **When will we really ship?** | Product and project managers | [`ship-date.html`](examples/ship-date.html) |
+| **Can we raise the price?** | Product and pricing | [`price-rise.html`](examples/price-rise.html) |
 | **What if we cut signup steps?** | Growth teams | [`signup-funnel.html`](examples/signup-funnel.html) |
 | **Will support survive launch day?** | Support and operations | [`support-launch.html`](examples/support-launch.html) |
 
@@ -34,8 +35,10 @@ Because one number hides the risk. Here you get:
 - **The real run.** The animation replays one of those thousand runs. Pick the
   unlucky one and see where it goes wrong.
 - **What it assumes and what it leaves out,** printed on every page.
-- **Known answers.** Every world is tested against at least one result worked
-  out independently, such as the Erlang C queue formula.
+- **Known answers.** Every world is tested against results worked out
+  independently, such as the Erlang C queue formula. Press "Run the checks
+  here" on any page to test it yourself.
+- **What it would take.** "To make the goal about 85% likely, cut 9 items."
 - **Compare.** Pin today's plan, move a slider, see both.
 
 It is a model, not a promise. It is only as good as the numbers you give it.
@@ -57,7 +60,8 @@ claude plugin install simulate-anything@thatditsyboy-simulate-anything
 A world is one file: some sliders, one `simulate` function and a known answer to
 test it against. The stage, the chart and the sharing come free.
 
-Worlds we would love: pricing change, A/B test length, incident on-call load,
+Worlds we would love: launch with many dependencies, AI feature cost per user,
+A/B test length, incident on-call load,
 cloud bill, hiring plan, clinic waiting room, airport security, wedding buffet.
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md).

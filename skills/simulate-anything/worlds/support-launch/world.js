@@ -2,11 +2,12 @@
 export default {
   id: 'support-launch',
   title: 'Will support survive launch day?',
-  pitch: 'Finds how many people you need before the queue gets away from you.',
+  pitch: 'For live chat and phone: finds how many people you need before the queue gets away from you.',
   domain: 'Operations',
   author: 'thatditsyboy',
   piece: 'person',
   goal: 'goal',
+  lever: { param: 'agents', direction: 1, say: (v) => `have ${v} people` },
   outcome: { label: 'Customers answered in time', unit: '%', better: 'higher', digits: 0 },
   params: [
     { id: 'agents', label: 'People on support', min: 1, max: 40, step: 1, value: 7 },
@@ -31,8 +32,8 @@ export default {
     'Help times vary widely around the average (exponential).',
     'First come, first served. Anyone can help anyone. A customer who gives up counts as missed.',
   ],
-  missing: ['Breaks, and people starting or finishing at different times', 'Customers who come back or write twice', 'Chats handled two or three at a time'],
-  verdict: (s, p) => `With ${p.agents} ${p.agents === 1 ? 'person' : 'people'}, a typical launch day answers ${Math.round(s.p50)}% within ${p.target} minutes. ${s.chance >= 0.8 ? 'You are covered.' : s.chance >= 0.4 ? 'One bad hour decides it. Add a person or two.' : 'Not enough. Add people or flatten the peak.'}`,
+  missing: ['Email and tickets, which wait in a backlog instead of hanging up', 'Breaks, and people starting or finishing at different times', 'Customers who come back or write twice', 'Chats handled two or three at a time'],
+  verdict: (s, p) => `With ${p.agents} ${p.agents === 1 ? 'person' : 'people'}, a typical launch day answers ${Math.round(s.p50)}% within ${p.target} minutes. ${s.chance >= 0.8 ? 'You are covered.' : s.chance >= 0.4 ? 'One bad hour decides it.' : 'That is not enough.'}`,
   simulate(p, rng, { trace }) {
     const minutes = p.hours * 60
     const peak = (p.normal * p.spike) / 60
@@ -41,6 +42,7 @@ export default {
     let total = 0
     let inTime = 0
     let waited = 0
+    let left = 0
     for (let t = rng.exponential(1 / peak); t < minutes; t += rng.exponential(1 / peak)) {
       const level = (1 + (p.spike - 1) * 0.5 ** (t / 60 / p.fade)) / p.spike
       if (rng.next() >= level) continue
@@ -54,6 +56,7 @@ export default {
       if (trace) events.push({ t, id, at: 'queue' })
       if (wait > 0) waited++
       if (wait > patience) {
+        left++
         if (trace) events.push({ t: t + patience, id, at: 'left' })
         continue
       }
@@ -61,9 +64,10 @@ export default {
       if (wait <= p.target) inTime++
       if (trace) events.push({ t: begin, id, at: 'agent' }, { t: begin + help, id, at: 'solved' })
     }
-    return { outcome: total ? (100 * inTime) / total : 100, waited: total ? waited / total : 0, total, events, end: events?.reduce((m, e) => Math.max(m, e.t), minutes) }
+    return { outcome: total ? (100 * inTime) / total : 100, waited: total ? waited / total : 0, left: total ? left / total : 0, total, events, end: events?.reduce((m, e) => Math.max(m, e.t), minutes) }
   },
   checks: [
+    { name: 'Erlang A, with hang-ups: 48 calls a minute, 1 minute each, 50 people, 2 minutes of patience. 3.1% give up', params: { agents: 50, normal: 2880, spike: 1, handle: 1, patience: 2, target: 0, hours: 20 }, runs: 6, measure: (r) => 100 * r.left, expected: 3.1, tolerance: 0.3 },
     { name: 'Erlang C: 20 an hour, 12 minutes each, 5 people. 55.4% have to wait', params: { agents: 5, normal: 20, spike: 1, handle: 12, patience: 1e9, target: 2, hours: 2000 }, runs: 40, measure: (r) => 100 * r.waited, expected: 55.41, tolerance: 1 },
     { name: 'Erlang C: the same queue answers 53.1% within 2 minutes', params: { agents: 5, normal: 20, spike: 1, handle: 12, patience: 1e9, target: 2, hours: 2000 }, runs: 40, measure: (r) => r.outcome, expected: 53.1, tolerance: 1 },
   ],

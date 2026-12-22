@@ -33,6 +33,8 @@ const read = (get) => Object.fromEntries(WORLD.params.map((p) => [p.id, clean(p,
 const fromHash = new URLSearchParams(location.hash.slice(1))
 let params = read((id) => fromHash.get(id))
 let pinned = null
+let pinLabel = 'Pinned plan'
+let touched = false
 let result = null
 let mood = 'typical'
 
@@ -76,9 +78,10 @@ const hero = el('div', { className: 'hero' })
 const heroNote = el('div', { className: 'soft' })
 const verdict = el('p', { className: 'verdict' })
 const change = el('p', { className: 'soft' })
+const lever = el('p', { className: 'verdict' })
 const chart = el('div')
 const legend = el('div', { className: 'soft' })
-const pin = el('button', { textContent: 'Pin to compare', onclick: () => { pinned = pinned ? null : { params, ...result }; draw() } })
+const pin = el('button', { textContent: 'Pin to compare', onclick: () => { touched = true; pinned = pinned ? null : { params, ...result }; pinLabel = 'Pinned plan'; draw() } })
 const copy = (button, text) => {
   const label = button.textContent
   const done = (ok) => { button.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { button.textContent = label }, 1400) }
@@ -99,9 +102,9 @@ const link = () => {
 const goalParam = WORLD.params.find((p) => p.id === WORLD.goal)
 const summaryText = () => [
   `*${WORLD.title}*`,
-  WORLD.verdict(result.s, params),
+  [WORLD.verdict(result.s, params), leverText].filter(Boolean).join(' '),
   `Chance of hitting the goal (${show(goalParam, params[WORLD.goal])}): ${pct(result.s.chance)}. In 8 of 10 runs: ${num(result.s.p10)} to ${num(result.s.p90)}${spaced(WORLD.outcome.unit)}.`,
-  ...(pinned ? [`Compared with the pinned plan: ${pct(pinned.s.chance)} chance.`] : []),
+  ...(pinned ? [`${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}.`] : []),
   `Inputs: ${WORLD.params.map((p) => `${p.label.toLowerCase()} ${p.type === 'list' ? params[p.id].join('/') : show(p, params[p.id])}`).join('; ')}`,
   `Left out: ${WORLD.missing.join('; ').toLowerCase()}`,
   `Model, not a promise. ${RUNS.toLocaleString('en-US')} simulated runs.`,
@@ -112,6 +115,24 @@ const share = el('button', { textContent: 'Copy link' })
 share.onclick = () => copy(share, link())
 
 const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
+const checkList = el('ul', {}, ...WORLD.checks.map((c) => el('li', { textContent: c.name })))
+const checkButton = el('button', { textContent: 'Run the checks here' })
+checkButton.onclick = async () => {
+  checkButton.disabled = true
+  for (const [i, c] of WORLD.checks.entries()) {
+    const n = c.runs ?? 400
+    let sum = 0
+    let began = performance.now()
+    for (let k = 0; k < n; k++) {
+      sum += c.measure(runOne(WORLD, { ...defaults(WORLD), ...c.params }, k))
+      if (performance.now() - began > 14) { began = performance.now(); await new Promise((r) => setTimeout(r)) }
+    }
+    const got = sum / n
+    const ok = Math.abs(got - c.expected) <= c.tolerance
+    checkList.children[i].textContent = `${ok ? '✓' : '✗ FAILED:'} ${c.name}. Expected ${+c.expected.toFixed(2)}, got ${+got.toFixed(2)}.`
+  }
+  checkButton.disabled = false
+}
 const details = el('details', {}, el('summary', { textContent: 'Show the numbers' }), el('div', { id: 'table' }))
 const tip = el('div', { id: 'tip' })
 document.body.append(el('main', {},
@@ -120,13 +141,13 @@ document.body.append(el('main', {},
     el('div', {},
       el('section', { className: 'panel stage' }, stage, el('div', { className: 'row bar' }, play, scrub, clock, moods)),
       el('section', { className: 'panel answer' },
-        el('div', {}, hero, heroNote, verdict, change, pin),
+        el('div', {}, hero, heroNote, verdict, lever, change, pin),
         el('div', {}, el('h2', { textContent: `${WORLD.outcome.label}, across ${RUNS.toLocaleString('en-US')} runs` }), legend, chart, details))),
     el('section', { className: 'panel' }, el('h2', { textContent: 'Change the plan' }), fields)),
   el('div', { className: 'panel notes' },
     section('This assumes', WORLD.assumptions),
     section('This leaves out', WORLD.missing),
-    section('Checked against', WORLD.checks.map((c) => c.name)))), tip)
+    el('section', {}, el('h2', { textContent: 'Check this model' }), checkList, checkButton))), tip)
 
 // ---- running ---------------------------------------------------------------------------
 let ticket = 0
@@ -146,9 +167,41 @@ async function run() {
     }
   }
   result = { outcomes, s: summarise(WORLD, p, outcomes) }
+  if (WORLD.baseline && !touched) {
+    const base = { ...p, ...WORLD.baseline.params }
+    pinLabel = WORLD.baseline.label
+    const same = Object.keys(WORLD.baseline.params).every((k) => base[k] === p[k])
+    pinned = same ? null : evaluate(base, 400)
+  }
   try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
   draw()
   replay()
+  findLever(mine)
+}
+
+const evaluate = (p, n) => {
+  const outcomes = simulateMany(WORLD, p, n)
+  return { params: p, outcomes, s: summarise(WORLD, p, outcomes) }
+}
+// The smallest move of one slider that makes the goal 85% likely.
+let leverText = ''
+async function findLever(mine) {
+  leverText = lever.textContent = ''
+  if (!WORLD.lever || result.s.chance >= 0.85) return
+  const { param, direction, say } = WORLD.lever
+  const q = WORLD.params.find((x) => x.id === param)
+  const start = params[param]
+  const most = Math.floor(Math.abs((direction > 0 ? q.max : q.min) - start) / q.step + 1e-9)
+  const at_ = (k) => +(start + direction * k * q.step).toFixed(6)
+  const good = async (k) => {
+    await new Promise((r) => setTimeout(r))
+    return mine === ticket && evaluate({ ...params, [param]: at_(k) }, 500).s.chance >= 0.85
+  }
+  let [no, yes] = [0, most]
+  const possible = most > 0 && await good(most)
+  while (possible && yes - no > 1) { const mid = (no + yes) >> 1; if (await good(mid)) yes = mid; else no = mid }
+  if (mine !== ticket) return
+  leverText = lever.textContent = possible ? `To make the goal about 85% likely, ${say(at_(yes), params)}.` : `Changing “${q.label.toLowerCase()}” alone cannot make this goal 85% likely.`
 }
 
 const pct = (x) => (x > 0.99 && x < 1 ? 'over 99%' : x > 0 && x < 0.01 ? 'under 1%' : `${Math.round(100 * x)}%`)
@@ -158,7 +211,7 @@ function draw() {
   heroNote.textContent = `chance of hitting the goal: ${show(goalParam, params[WORLD.goal])}`
   verdict.textContent = WORLD.verdict(s, params)
   pin.textContent = pinned ? 'Unpin' : 'Pin to compare'
-  change.textContent = pinned ? `Pinned plan: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}. Now: ${pct(s.chance)}, typically ${num(s.p50)}${spaced(WORLD.outcome.unit)}.` : ''
+  change.textContent = pinned ? `${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}. Now: ${pct(s.chance)}, typically ${num(s.p50)}${spaced(WORLD.outcome.unit)}.` : ''
   histogram()
 }
 
@@ -179,6 +232,7 @@ function histogram() {
   })
   const W = Math.max(260, chart.clientWidth || 560)
   const [H, base] = [214, 176]
+  if (pinned) bins[1] = bins[1].map((n) => (n * RUNS) / pinned.outcomes.length)
   const top = Math.max(...bins.flat())
   const w = W / count
   const y = (n) => base - (n / top) * (base - 24)
@@ -218,7 +272,7 @@ function histogram() {
   root.append(svg('text', { x: W / 2, y: H - 4, 'text-anchor': 'middle' }, `${WORLD.outcome.label}`))
   chart.replaceChildren(root)
   const key = (color, text) => { const i = el('i'); i.style.background = color; return el('span', { className: 'key' }, i, text) }
-  legend.replaceChildren(key('var(--main)', 'Hits the goal'), key('var(--muted)', 'Misses'), ...(pinned ? [key('var(--before)', 'Pinned plan')] : []))
+  legend.replaceChildren(key('var(--main)', 'Hits the goal'), key('var(--muted)', 'Misses'), ...(pinned ? [key('var(--before)', pinLabel)] : []))
   $('table').replaceChildren(el('table', {},
     el('tr', {}, ...[WORLD.outcome.label, 'Share of runs', ...(pinned ? ['Pinned'] : [])].map((t) => el('th', { textContent: t }))),
     ...bins[0].map((n, i) => el('tr', {}, ...[name(i), `${((100 * n) / RUNS).toFixed(1)}%`, ...(pinned ? [`${((100 * bins[1][i]) / RUNS).toFixed(1)}%`] : [])].map((t) => el('td', { textContent: t }))))))

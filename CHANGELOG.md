@@ -2,4 +2,4 @@
 
 ## 0.1.0
 
-First version: the engine, the page and three worlds (ship date, signup funnel, support launch).
+First version: the engine, the page and four worlds (ship date, price rise, signup funnel, support launch).
