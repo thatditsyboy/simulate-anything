@@ -14,7 +14,9 @@ const HELP = `simulate-anything: ask a what-if question, play with the answer
   simulate-anything ship-date --set backlog=62    run one, with your numbers
   simulate-anything github owner/repo             a ship date from real history
       --milestone 12                              only that milestone
+      --skip-week 2026-11-23                      leave out an unusual week (repeat it)
   simulate-anything csv export.csv                the same, from a Jira or Linear export
+      --type Bug                                  only that type of work (repeat it)
   simulate-anything mcp                           start the server for AI chat apps
 
   --set name=value   a number you know (repeat it)
@@ -25,7 +27,7 @@ const HELP = `simulate-anything: ask a what-if question, play with the answer
 Private repositories: set GITHUB_TOKEN.`
 
 async function main() {
-  const { values, positionals: [command, subject] } = parseArgs({ allowPositionals: true, options: { set: { type: 'string', multiple: true, default: [] }, out: { type: 'string', short: 'o' }, 'no-open': { type: 'boolean' }, json: { type: 'boolean' }, milestone: { type: 'string' }, help: { type: 'boolean', short: 'h' } } })
+  const { values, positionals: [command, subject] } = parseArgs({ allowPositionals: true, options: { set: { type: 'string', multiple: true, default: [] }, out: { type: 'string', short: 'o' }, 'no-open': { type: 'boolean' }, json: { type: 'boolean' }, milestone: { type: 'string' }, type: { type: 'string', multiple: true }, 'skip-week': { type: 'string', multiple: true, default: [] }, help: { type: 'boolean', short: 'h' } } })
   if (values.help || !command) return console.log(HELP)
   if (command === 'mcp') return (await import('./mcp.mjs')).serve()
   const worlds = await loadWorlds()
@@ -38,8 +40,11 @@ async function main() {
   let notes = []
   if (command === 'github' || command === 'csv') {
     if (!subject) throw new Error(command === 'github' ? 'which repository? Use owner/repo' : 'which file?')
+    const skip = values['skip-week']
     const target = command === 'github' && parseRepo(subject)
-    const plan = target ? await planFromGithub({ ...target, milestone: values.milestone ? Number(values.milestone) : target.milestone }, { token: process.env.GITHUB_TOKEN }) : planFromCsv(readFileSync(subject, 'utf8'))
+    const plan = target ? await planFromGithub({ ...target, milestone: values.milestone ? Number(values.milestone) : target.milestone }, { token: process.env.GITHUB_TOKEN, skip }) : planFromCsv(readFileSync(subject, 'utf8'), { types: values.type, skip })
+    const unknown = skip.filter((w) => !plan.recent.some((x) => x.week === w))
+    if (unknown.length) throw new Error(`no week starts on ${unknown[0]}. Weeks: ${plan.recent.map((x) => x.week).join(', ')}`)
     const fixed = plan.refills && !('deadline' in settings)
     notes = fixed || 'deadline' in settings ? plan.notes : [...plan.notes, `No date given, so this tests week ${plan.deadline}, which a simple average would promise.`]
     const { history, focus, start } = plan.settings

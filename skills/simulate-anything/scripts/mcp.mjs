@@ -8,7 +8,7 @@ import { readSettings, report } from './report.mjs'
 
 const VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const PAGE = 'text/html;profile=mcp-app'
-const INFO = { name: 'simulate-anything', title: 'Simulate Anything', version: '0.4.1' }
+const INFO = { name: 'simulate-anything', title: 'Simulate Anything', version: '0.5.0' }
 const CAPABILITIES = { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': {} } }
 const INSTRUCTIONS = 'Use these tools when someone asks what if, how likely, by when or how many. Pass only numbers the user gave or confirmed. The result lists settings that are still examples: ask about the ones that matter, or say they are examples. Report the chance and the range, never one certain answer.'
 

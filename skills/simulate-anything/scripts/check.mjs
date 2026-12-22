@@ -28,9 +28,10 @@ export async function checkWorld(target) {
   for (const p of world.params) if (!p.type) need(p.value >= p.min && p.value <= p.max, `${p.id}: default is outside its range`)
 
   const params = defaults(world)
-  const began = performance.now()
+  // Processor time, so a busy computer does not fail a fast world.
+  const began = process.cpuUsage()
   const outcomes = simulateMany(world, params, 1000)
-  const ms = performance.now() - began
+  const ms = process.cpuUsage(began).user / 1000
   need(outcomes.every(Number.isFinite), 'outcome must always be a finite number')
   need(ms < 1500, `1,000 runs took ${Math.round(ms)} ms, over the 1,500 ms limit`)
   const s = summarise(world, params, outcomes)

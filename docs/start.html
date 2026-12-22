@@ -53,6 +53,8 @@ table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 .start #repo{flex:1;min-width:200px;margin:0;min-height:44px}.start select{width:auto;max-width:100%;font:inherit;min-height:44px;padding:7px 10px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
 #pick,#columns{margin-top:12px}.drop{display:block;border:2px dashed var(--axis);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;font-weight:600}.drop:hover,.drop:focus-within{border-color:var(--main)}.drop input{display:block;margin:12px auto 0;max-width:100%}
 .start a.button{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink);border:1px solid var(--axis);border-radius:10px;padding:6px 16px;text-decoration:none}.start a.button.primary{background:var(--ink);color:var(--page)}
+fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;margin-bottom:8px}#types label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:10px}
+#bars{display:flex;gap:4px;overflow-x:auto;align-items:end}#bars button{flex:1 0 44px;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;min-height:104px;padding:4px 2px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:12px}#bars i{width:22px;background:var(--main);border-radius:4px 4px 0 0}#bars button:hover{background:var(--line)}#bars [aria-pressed=false]{color:var(--soft);text-decoration:line-through}#bars [aria-pressed=false] i{background:var(--muted)}
 </style>
 </head>
 <body>
@@ -68,10 +70,11 @@ table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 <h2>A Jira, Linear or other CSV export</h2>
 <label class="drop" id="drop" for="file">Drop the file here, or click to choose it<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
 <div id="columns" class="row" hidden><label for="c-created">Created date</label><select id="c-created"></select><label for="c-finished">Finished date</label><select id="c-finished"></select><button id="use" class="primary">Forecast it</button></div>
+<fieldset id="types" hidden><legend>Count only</legend><div class="row"></div></fieldset>
 <p class="soft">The file never leaves your browser. It needs a created date and a finished date for each item.</p>
 </section>
 <p id="say" role="status" class="verdict"></p>
-<div id="found" class="panel" hidden><p id="what" class="verdict"></p><p id="test"></p><p id="notes" class="soft"></p><div class="row"><a id="when" class="button primary">See when it ships</a><a id="much" class="button">How much fits by a date?</a></div></div>
+<div id="found" class="panel" hidden><p id="what" class="verdict"></p><fieldset id="weeks"><legend>Items finished each week. Press a week to leave it out, such as a holiday.</legend><div id="bars"></div></fieldset><p id="test"></p><p id="notes" class="soft"></p><div class="row"><a id="when" class="button primary">See when it ships</a><a id="much" class="button">How much fits by a date?</a></div></div>
 <p class="soft"><a href="./">All simulations</a></p>
 </main>
 
@@ -128,7 +131,7 @@ function backtestWords({ tests, kept, empty, ahead }) {
 /** Monday 00:00 UTC of this week. Whole calendar weeks keep the answer the same all week. */
 const weekStart = (t) => Math.floor((t - 4 * 864e5) / WEEK) * WEEK + 4 * 864e5
 
-function planFromItems(items, { now = Date.now(), from = -Infinity, weeks = 12, reach = 52, backlog } = {}) {
+function planFromItems(items, { now = Date.now(), from = -Infinity, weeks = 12, reach = 52, backlog, skip = [], extra = [] } = {}) {
   const seen = items.filter((x) => Number.isFinite(x.created) || Number.isFinite(x.closed))
   if (!seen.length) throw new Error('No dated items found.')
   const first = Math.max(from, seen.reduce((m, x) => Math.min(m, x.created ?? x.closed, x.closed ?? Infinity), Infinity))
@@ -142,26 +145,31 @@ function planFromItems(items, { now = Date.now(), from = -Infinity, weeks = 12, 
     const w = known - 1 - Math.floor((end - 1 - x.closed) / WEEK)
     if (x.closed !== null && x.closed < end && w >= 0) all[w]++
   }
-  const history = all.slice(-span)
+  const day = (t) => new Date(t).toISOString().slice(0, 10)
+  const recent = all.slice(-span).map((count, i) => { const week = day(start + i * WEEK); return { week, count, skipped: skip.includes(week) } })
+  const history = recent.filter((w) => !w.skipped).map((w) => w.count)
+  if (history.length < 3) throw new Error('Keep at least three weeks.')
   const finished = history.reduce((a, b) => a + b, 0)
   let added = 0
+  const used = new Set(recent.filter((w) => !w.skipped).map((w) => w.week))
   for (const x of seen) {
-    if (x.created >= start && x.created < end) added++
+    if (x.created >= start && x.created < end && used.has(day(weekStart(x.created)))) added++
   }
   if (!finished) throw new Error(`Nothing was finished in the last ${span} weeks, so there is no pace to replay. Try a wider choice, such as every open issue.`)
   const left = backlog ?? seen.filter((x) => x.closed === null).length
   if (!left) throw new Error('Nothing is left to finish here.')
   const inflow = Math.round((100 * added) / finished)
-  const notes = [`${finished} finished and ${added} added in the last ${span} weeks.`]
+  const notes = [`${finished} finished and ${added} added in ${history.length === span ? `the last ${span} weeks` : `${history.length} of the last ${span} weeks`}.`]
   // A backlog that refills has no finish date worth quoting.
+  notes.push(...extra)
   const refills = inflow >= 80
   if (refills) notes.push('New work arrives about as fast as it is finished, so a finish date would mislead. Ask how much fits by a date instead.')
   if (left > 3000) throw new Error(`${left.toLocaleString('en-US')} open items is a whole history, not a plan. Pick a milestone or a smaller export.`)
   const test = backtest(all)
   notes.push(backtestWords(test))
   // Without a date to test, ask about the one a simple average would promise.
-  const deadline = Math.min(156, Math.max(1, Math.round(left / Math.max((finished / span) * (1 - Math.min(95, inflow) / 100), 0.01))))
-  return { settings: { backlog: left, history, growth: Math.min(95, inflow), focus: 100, start: new Date(now).toISOString().slice(0, 10) }, deadline, notes, test, refills }
+  const deadline = Math.min(156, Math.max(1, Math.round(left / Math.max((finished / history.length) * (1 - Math.min(95, inflow) / 100), 0.01))))
+  return { settings: { backlog: left, history, growth: Math.min(95, inflow), focus: 100, start: new Date(now).toISOString().slice(0, 10) }, deadline, notes, test, refills, recent, remake: (skipped) => planFromItems(items, { now, from, weeks, reach, backlog, extra, skip: skipped }) }
 }
 
 /** Accepts `owner/repo`, a repository link or a milestone link. */
@@ -184,7 +192,7 @@ async function listMilestones(repo, { fetcher = fetch, token } = {}) {
   return data.filter((m) => m.open_issues > 0).map((m) => ({ number: m.number, title: m.title, open: m.open_issues, due: m.due_on }))
 }
 
-async function planFromGithub({ repo, milestone }, { fetcher = fetch, token, now = Date.now(), weeks = 12, reach = 26, pages = 10 } = {}) {
+async function planFromGithub({ repo, milestone }, { fetcher = fetch, token, now = Date.now(), weeks = 12, reach = 26, pages = 10, skip = [] } = {}) {
   const get = github(fetcher, token)
   const issues = []
   const scope = milestone ? `milestone=${milestone}&state=all` : `state=all&sort=updated&direction=desc&since=${new Date(now - reach * WEEK).toISOString()}`
@@ -199,14 +207,12 @@ async function planFromGithub({ repo, milestone }, { fetcher = fetch, token, now
   const items = issues.filter((x) => milestone || !x.pull_request).map((x) => ({ created: time(x.created_at), closed: time(x.closed_at) }))
   if (milestone) {
     if (more) throw new Error('That milestone is too large to read here.')
-    return planFromItems(items, { now, weeks })
+    return planFromItems(items, { now, weeks, skip })
   }
   const { data } = await get(`/search/issues?q=${encodeURIComponent(`repo:${repo} is:issue is:open`)}&per_page=1`)
   // A busy repository does not fit in the pages we read. Then use only the days we saw in full.
   const from = more ? time(issues.at(-1).updated_at) : now - reach * WEEK
-  const plan = planFromItems(items, { now, from, weeks, backlog: data.total_count })
-  plan.notes.push('Counts every open issue. A milestone gives a more useful date.')
-  return plan
+  return planFromItems(items, { now, from, weeks, skip, backlog: data.total_count, extra: ['Counts every open issue. A milestone gives a more useful date.'] })
 }
 
 /** RFC 4180, with commas, semicolons or tabs. */
@@ -256,8 +262,24 @@ const DROPPED = ['canceled', 'cancelled', 'canceled at']
 const find = (names, wanted) => wanted.map((w) => names.findIndex((n) => plainText(n) === w)).find((i) => i >= 0) ?? -1
 const guessColumns = (names) => ({ created: find(names, CREATED), finished: find(names, FINISHED), dropped: find(names, DROPPED) })
 
-function planFromCsv(text, { columns, now = Date.now(), weeks = 12 } = {}) {
+const typeColumn = (names) => find(names, ['issue type', 'type', 'work type'])
+
+/** The kinds of work in a file, most common first. Empty when there is nothing to choose. */
+function typesInCsv(text) {
   const { names, rows } = parseCsv(text)
+  const at = typeColumn(names)
+  if (at < 0) return []
+  const count = new Map()
+  for (const r of rows) if (r[at]?.trim()) count.set(r[at].trim(), (count.get(r[at].trim()) ?? 0) + 1)
+  return count.size > 1 && count.size <= 12 ? [...count].sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, count: n })) : []
+}
+
+function planFromCsv(text, { columns, types, now = Date.now(), weeks = 12, skip = [] } = {}) {
+  const parsed = parseCsv(text)
+  const { names } = parsed
+  const kind = typeColumn(names)
+  const rows = types && kind >= 0 ? parsed.rows.filter((r) => types.includes(r[kind]?.trim())) : parsed.rows
+  if (!rows.length) throw new Error('No items of that type.')
   const use = { ...guessColumns(names), ...columns }
   if (use.created < 0 || use.finished < 0) throw Object.assign(new Error('Tell us which columns hold the created and finished dates.'), { names, use })
   const column = (i) => parseDates(rows.map((r) => r[i] ?? ''))
@@ -270,10 +292,9 @@ function planFromCsv(text, { columns, now = Date.now(), weeks = 12 } = {}) {
     closed = closed.map((d, i) => d ?? (plainText(rows[i][group] ?? '') === 'done' ? when[i] : null))
     extra.push('Items without a resolved date count from the day they moved to Done.')
   }
-  if ([250, 1000, 2000].includes(rows.length)) extra.push(`This file has exactly ${rows.length.toLocaleString('en-US')} rows, so the export may have been cut short.`)
+  if ([250, 1000, 2000].includes(parsed.rows.length)) extra.push(`This file has exactly ${parsed.rows.length.toLocaleString('en-US')} rows, so the export may have been cut short.`)
   const keep = (i) => !(use.dropped >= 0 && rows[i][use.dropped]?.trim())
-  const plan = planFromItems(created.map((c, i) => ({ created: c, closed: closed[i] })).filter((_, i) => keep(i)), { now, weeks })
-  return { ...plan, notes: [...plan.notes, ...extra] }
+  return planFromItems(created.map((c, i) => ({ created: c, closed: closed[i] })).filter((_, i) => keep(i)), { now, weeks, skip, extra })
 }
 
 const toHash = (settings) => `#${new URLSearchParams(Object.entries(settings).map(([k, v]) => [k, String(v)]))}`
@@ -283,13 +304,31 @@ const $ = (id) => document.getElementById(id)
 const say = (text) => { $('say').textContent = text }
 let text = ''
 let target = null
+let skipped = []
 
-function found({ settings, deadline, notes, test, refills }) {
-  const weeks = settings.history.length
-  const pace = settings.history.reduce((a, b) => a + b, 0) / weeks
+function found(plan, focus = true) {
+  const { settings, deadline, notes, test, refills, recent } = plan
+  skipped = recent.filter((w) => w.skipped).map((w) => w.week)
+  const pace = settings.history.reduce((a, b) => a + b, 0) / settings.history.length
   $('what').textContent = `${settings.backlog} item${settings.backlog === 1 ? '' : 's'} left. Your team finishes about ${pace.toFixed(1)} a week.`
   $('test').textContent = backtestWords(test)
   $('notes').textContent = notes.filter((n) => n !== backtestWords(test)).join(' ')
+  const most = Math.max(...recent.map((w) => w.count), 1)
+  const held = document.activeElement?.dataset?.week
+  $('bars').replaceChildren(...recent.map((w) => {
+    const b = document.createElement('button')
+    const date = new Date(w.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    b.type = 'button'
+    b.dataset.week = w.week
+    b.setAttribute('aria-pressed', String(!w.skipped))
+    b.setAttribute('aria-label', `Week of ${date}: ${w.count} finished${w.skipped ? ', left out' : ''}`)
+    const bar = document.createElement('i')
+    bar.style.height = `${Math.round((56 * w.count) / most) + 2}px`
+    b.append(String(w.count), bar, date)
+    b.onclick = () => attempt(async () => found(plan.remake(recent.filter((x) => (x.week === w.week ? !x.skipped : x.skipped)).map((x) => x.week)), false), true)
+    return b
+  }))
+  if (held) document.querySelector(`[data-week="${held}"]`)?.focus()
   $('when').href = `ship-date.html${toHash({ ...settings, deadline })}`
   $('much').href = `how-much.html${toHash({ history: settings.history, focus: 100, start: settings.start, weeks: 8, promise: Math.min(500, Math.max(1, Math.round(pace * 8))) })}`
   // Lead with the question this history can answer.
@@ -298,10 +337,10 @@ function found({ settings, deadline, notes, test, refills }) {
   $(refills ? 'much' : 'when').parentElement.prepend($(refills ? 'much' : 'when'))
   $('found').hidden = false
   say('')
-  $(refills ? 'much' : 'when').focus()
+  if (focus) $(refills ? 'much' : 'when').focus()
 }
-const attempt = async (work) => {
-  $('found').hidden = true
+const attempt = async (work, keep = false) => {
+  if (!keep) $('found').hidden = true
   document.body.setAttribute('aria-busy', 'true')
   try { await work() } catch (e) { say(e instanceof TypeError ? 'Could not reach GitHub. Check your connection.' : e.message) }
   document.body.removeAttribute('aria-busy')
@@ -325,18 +364,27 @@ $('go').onclick = () => attempt(async () => {
   found(await planFromGithub({ repo: target.repo, milestone: Number($('scope').value) || undefined }))
 })
 
+const chosenTypes = () => ($('types').hidden ? undefined : [...document.querySelectorAll('#types input:checked')].map((x) => x.value))
 const read = (file) => attempt(async () => {
   if (!file) return
   if (file.size > 30e6) throw new Error('That file is over 30 MB. Export fewer columns.')
   text = await file.text()
+  skipped = []
   const { names } = parseCsv(text)
   const guess = guessColumns(names)
   for (const [id, at] of [['c-created', guess.created], ['c-finished', guess.finished]]) $(id).replaceChildren(new Option('Choose…', -1), ...names.map((n, i) => new Option(n, i, false, i === at)))
   $('columns').hidden = false
+  const types = typesInCsv(text)
+  $('types').hidden = !types.length
+  $('types').lastElementChild.replaceChildren(...types.map((t) => {
+    const label = document.createElement('label')
+    label.append(Object.assign(document.createElement('input'), { type: 'checkbox', value: t.name, checked: true, onchange: () => $('use').click() }), ` ${t.name} (${t.count})`)
+    return label
+  }))
   if (guess.created >= 0 && guess.finished >= 0) found(planFromCsv(text))
   else say('Which columns hold the two dates?')
 })
-$('use').onclick = () => attempt(async () => found(planFromCsv(text, { columns: { created: Number($('c-created').value), finished: Number($('c-finished').value) } })))
+$('use').onclick = () => attempt(async () => found(planFromCsv(text, { types: chosenTypes(), skip: skipped, columns: { created: Number($('c-created').value), finished: Number($('c-finished').value) } })))
 $('file').onchange = (e) => read(e.target.files[0])
 $('drop').ondragover = (e) => e.preventDefault()
 $('drop').ondrop = (e) => { e.preventDefault(); read(e.dataTransfer.files[0]) }

@@ -14,6 +14,7 @@ export default {
     { id: 'weeks', label: 'Weeks until the date', min: 1, max: 52, step: 1, value: 10 },
     { id: 'history', label: 'Items finished in each past week', type: 'list', of: 'weeks', value: [5, 3, 6, 2, 7, 4, 5, 0, 6, 4], help: 'Real counts, zeros included. Eight or more weeks is better.' },
     { id: 'focus', label: 'Team time on this project', min: 10, max: 150, step: 5, value: 100, unit: '%', help: '100% is the same focus as in the past weeks.' },
+    { id: 'off', label: 'Weeks off before then', min: 0, max: 12, step: 1, value: 0, help: 'Holidays, freezes or shutdowns when nobody works on it.' },
     { id: 'start', label: 'Starting from', type: 'date', value: '' },
   ],
   stations: [
@@ -27,7 +28,7 @@ export default {
     'Every item counts the same, whatever its size.',
     'You do the promised items first.',
   ],
-  missing: ['Work you uncover along the way', 'Holidays, sick leave and people joining or leaving', 'Blocked items and dependencies on other teams'],
+  missing: ['Work you uncover along the way', 'Sick leave, and people joining or leaving', 'Blocked items and dependencies on other teams'],
   verdict: (s, p, { dateAfter }) => {
     const date = p.start ? ` by ${dateAfter(p.start, p.weeks)}` : ` in ${p.weeks} weeks`
     const rough = p.history.length < 8 ? ` That rests on only ${p.history.length} past week${p.history.length === 1 ? '' : 's'}, so treat it as a rough guess.` : ''
@@ -37,7 +38,7 @@ export default {
     let carry = 0
     let finished = 0
     const events = trace ? [] : null
-    for (let week = 0; week < p.weeks; week++) {
+    for (let week = Math.min(p.off, p.weeks); week < p.weeks; week++) {
       const capacity = (rng.pick(p.history) * p.focus) / 100 + carry
       const done = Math.floor(capacity + 1e-9)
       carry = capacity - done
@@ -52,6 +53,7 @@ export default {
     return { outcome: finished, events, end: p.weeks }
   },
   checks: [
+    { name: 'Two weeks off out of eight leave 6 x 5 = 30 items', params: { history: [5], weeks: 8, focus: 100, off: 2 }, measure: (r) => r.outcome, expected: 30, tolerance: 0 },
     { name: 'Steady team: 5 a week for 8 weeks is 40 items', params: { history: [5], weeks: 8, focus: 100 }, measure: (r) => r.outcome, expected: 40, tolerance: 0 },
     { name: 'Exact answer by convolution: 18 weeks finish at least 60 items in 92.0% of futures', params: { history: [3, 5, 2, 6, 4, 0, 5, 4, 3, 8], weeks: 18, focus: 100 }, runs: 6000, measure: (r) => (r.outcome >= 60 ? 100 : 0), expected: 91.99, tolerance: 1.5 },
   ],

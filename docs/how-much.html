@@ -54,6 +54,8 @@ table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 .start #repo{flex:1;min-width:200px;margin:0;min-height:44px}.start select{width:auto;max-width:100%;font:inherit;min-height:44px;padding:7px 10px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
 #pick,#columns{margin-top:12px}.drop{display:block;border:2px dashed var(--axis);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;font-weight:600}.drop:hover,.drop:focus-within{border-color:var(--main)}.drop input{display:block;margin:12px auto 0;max-width:100%}
 .start a.button{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink);border:1px solid var(--axis);border-radius:10px;padding:6px 16px;text-decoration:none}.start a.button.primary{background:var(--ink);color:var(--page)}
+fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;margin-bottom:8px}#types label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:10px}
+#bars{display:flex;gap:4px;overflow-x:auto;align-items:end}#bars button{flex:1 0 44px;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;min-height:104px;padding:4px 2px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:12px}#bars i{width:22px;background:var(--main);border-radius:4px 4px 0 0}#bars button:hover{background:var(--line)}#bars [aria-pressed=false]{color:var(--soft);text-decoration:line-through}#bars [aria-pressed=false] i{background:var(--muted)}
 </style>
 </head>
 <body>
@@ -213,6 +215,7 @@ return {
     { id: 'weeks', label: 'Weeks until the date', min: 1, max: 52, step: 1, value: 10 },
     { id: 'history', label: 'Items finished in each past week', type: 'list', of: 'weeks', value: [5, 3, 6, 2, 7, 4, 5, 0, 6, 4], help: 'Real counts, zeros included. Eight or more weeks is better.' },
     { id: 'focus', label: 'Team time on this project', min: 10, max: 150, step: 5, value: 100, unit: '%', help: '100% is the same focus as in the past weeks.' },
+    { id: 'off', label: 'Weeks off before then', min: 0, max: 12, step: 1, value: 0, help: 'Holidays, freezes or shutdowns when nobody works on it.' },
     { id: 'start', label: 'Starting from', type: 'date', value: '' },
   ],
   stations: [
@@ -226,7 +229,7 @@ return {
     'Every item counts the same, whatever its size.',
     'You do the promised items first.',
   ],
-  missing: ['Work you uncover along the way', 'Holidays, sick leave and people joining or leaving', 'Blocked items and dependencies on other teams'],
+  missing: ['Work you uncover along the way', 'Sick leave, and people joining or leaving', 'Blocked items and dependencies on other teams'],
   verdict: (s, p, { dateAfter }) => {
     const date = p.start ? ` by ${dateAfter(p.start, p.weeks)}` : ` in ${p.weeks} weeks`
     const rough = p.history.length < 8 ? ` That rests on only ${p.history.length} past week${p.history.length === 1 ? '' : 's'}, so treat it as a rough guess.` : ''
@@ -236,7 +239,7 @@ return {
     let carry = 0
     let finished = 0
     const events = trace ? [] : null
-    for (let week = 0; week < p.weeks; week++) {
+    for (let week = Math.min(p.off, p.weeks); week < p.weeks; week++) {
       const capacity = (rng.pick(p.history) * p.focus) / 100 + carry
       const done = Math.floor(capacity + 1e-9)
       carry = capacity - done
@@ -251,6 +254,7 @@ return {
     return { outcome: finished, events, end: p.weeks }
   },
   checks: [
+    { name: 'Two weeks off out of eight leave 6 x 5 = 30 items', params: { history: [5], weeks: 8, focus: 100, off: 2 }, measure: (r) => r.outcome, expected: 30, tolerance: 0 },
     { name: 'Steady team: 5 a week for 8 weeks is 40 items', params: { history: [5], weeks: 8, focus: 100 }, measure: (r) => r.outcome, expected: 40, tolerance: 0 },
     { name: 'Exact answer by convolution: 18 weeks finish at least 60 items in 92.0% of futures', params: { history: [3, 5, 2, 6, 4, 0, 5, 4, 3, 8], weeks: 18, focus: 100 }, runs: 6000, measure: (r) => (r.outcome >= 60 ? 100 : 0), expected: 91.99, tolerance: 1.5 },
   ],

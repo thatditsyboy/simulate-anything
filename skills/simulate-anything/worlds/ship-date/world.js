@@ -17,6 +17,7 @@ export default {
     { id: 'growth', label: 'Finished items that uncover another', min: 0, max: 95, step: 1, value: 15, unit: '%', help: 'Or new items added for every 100 finished.' },
     { id: 'focus', label: 'Team time on this project', min: 10, max: 150, step: 5, value: 100, unit: '%', help: '100% is the same focus as in the past weeks.' },
     { id: 'deadline', label: 'Promised date', min: 1, max: 156, step: 1, value: 11, unit: 'weeks' },
+    { id: 'off', label: 'Weeks off before it is done', min: 0, max: 12, step: 1, value: 0, help: 'Holidays, freezes or shutdowns when nobody works on it.' },
     { id: 'start', label: 'Starting from', type: 'date', value: '', help: 'Set this to see calendar dates.' },
   ],
   stations: [
@@ -28,9 +29,10 @@ export default {
   assumptions: [
     'The next weeks look like the past weeks you entered, drawn at random in any order.',
     'Every item counts the same, whatever its size.',
+    'All the weeks off fall before the work is done.',
     'Uncovered work joins the same backlog and can uncover more work.',
   ],
-  missing: ['Holidays, sick leave and people joining or leaving', 'Blocked items and dependencies on other teams', 'Time from done to live'],
+  missing: ['Sick leave, and people joining or leaving', 'Blocked items and dependencies on other teams', 'Time from done to live'],
   verdict: (s, p, { dateAfter }) => {
     const day = (week) => (p.start ? ` (${dateAfter(p.start, week)})` : '')
     const date = s.p85 > HORIZON ? 'At this pace it may take more than three years.' : `85% likely by week ${s.p85}${day(s.p85)}.`
@@ -66,9 +68,12 @@ export default {
       finished += done
       week++
     }
-    return { outcome: left > 0 ? HORIZON + 1 : week, finished, events, end: week }
+    // The break comes first on the stage. It moves every later day by the same amount.
+    if (trace) for (const e of events) if (e.t > 0) e.t += p.off
+    return { outcome: left > 0 ? HORIZON + 1 : week + p.off, finished, events, end: week + p.off }
   },
   checks: [
+    { name: 'Two weeks off move a steady 8-week plan to week 10', params: { backlog: 40, history: [5], growth: 0, focus: 100, off: 2 }, measure: (r) => r.outcome, expected: 10, tolerance: 0 },
     { name: 'Exact answer by convolution: 60 items are done by week 18 in 92.0% of futures', params: { backlog: 60, history: [3, 5, 2, 6, 4, 0, 5, 4, 3, 8], growth: 0, focus: 100 }, runs: 6000, measure: (r) => (r.outcome <= 18 ? 100 : 0), expected: 91.99, tolerance: 1.5 },
     { name: 'Steady team, no surprises: 40 items at 5 a week is 8 weeks', params: { backlog: 40, history: [5], growth: 0, focus: 100 }, measure: (r) => r.outcome, expected: 8, tolerance: 0 },
     { name: 'Uncovered work follows the geometric series: 40 / (1 - 0.2) = 50 items', params: { backlog: 40, history: [5], growth: 20, focus: 100 }, measure: (r) => r.finished, expected: 50, tolerance: 0.6 },

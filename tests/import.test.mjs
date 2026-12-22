@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { backtest, backtestWords, parseCsv, parseDates, parseRepo, planFromCsv, planFromGithub, planFromItems, safeCount } from '../skills/simulate-anything/runtime/import.js'
+import { backtest, backtestWords, parseCsv, parseDates, parseRepo, planFromCsv, planFromGithub, planFromItems, safeCount, typesInCsv } from '../skills/simulate-anything/runtime/import.js'
 
 const now = Date.UTC(2026, 11, 21) // a Monday
 const day = 864e5
@@ -127,4 +127,24 @@ test('a promise of nothing does not count as a kept promise', () => {
 test('a backlog that refills is not given a finish date first', () => {
   const items = Array.from({ length: 60 }, (_, i) => ({ created: ago(i + 1), closed: i % 2 ? ago(i / 2 + 0.5) : null }))
   assert.equal(planFromItems(items, { now }).refills, true)
+})
+
+test('an unusual week can be left out, and put back', () => {
+  const items = [...[3, 10, 17, 24].flatMap((d) => Array.from({ length: d === 10 ? 0 : 4 }, () => ({ created: ago(28), closed: ago(d) }))), { created: ago(28), closed: null }]
+  const plan = planFromItems(items, { now })
+  assert.deepEqual(plan.settings.history, [4, 4, 0, 4])
+  const without = plan.remake([plan.recent[2].week])
+  assert.deepEqual(without.settings.history, [4, 4, 4])
+  assert.equal(without.settings.backlog, 1)
+  assert.deepEqual(without.remake([]).settings.history, plan.settings.history)
+  assert.throws(() => plan.remake(plan.recent.slice(0, 2).map((w) => w.week)), /at least three weeks/)
+})
+
+test('a file can be narrowed to one type of work', () => {
+  const row = (type, closed) => `${type},${iso(ago(40))},${closed === null ? '' : iso(ago(closed))}`
+  const text = ['Issue Type,Created,Resolved', row('Bug', 3), row('Bug', 9), row('Story', 16), row('Story', null), row('Bug', null), row('Bug', null)].join('\n')
+  assert.deepEqual(typesInCsv(text), [{ name: 'Bug', count: 4 }, { name: 'Story', count: 2 }])
+  assert.equal(planFromCsv(text, { now }).settings.backlog, 3)
+  assert.equal(planFromCsv(text, { now, types: ['Story'] }).settings.backlog, 1)
+  assert.throws(() => planFromCsv(text, { now, types: [] }), /No items of that type/)
 })

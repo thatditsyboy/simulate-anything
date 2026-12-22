@@ -58,6 +58,8 @@ The numbers you type and the files you drop stay in your browser. The GitHub pag
 Because one number hides the risk. Here you get:
 
 - **A range.** A thousand runs, and the chance of hitting your goal.
+- **Your real calendar.** Leave out a strange week, add the holidays ahead, or count
+  only one type of work.
 - **A rough check on your own past.** With enough real history, it goes back in time,
   makes the promises it would have made, and tells you how many would have held.
   "85% likely" means 85% of simulated runs. Published tests of similar methods

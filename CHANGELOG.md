@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- **Leave out unusual weeks.** Press a week on the chart, or use `--skip-week`.
+- **Weeks off.** Tell the forecast about holidays and freezes ahead.
+- **Count one type of work,** such as stories without bugs, from a Jira export.
+- The world checker measures processor time, so a busy computer no longer fails a fast world.
+
 ## 0.4.1
 
 - Fixed the check on your own past: promises of zero items no longer count as kept, and the answer no longer changes during the week. **Scores from 0.4.0 were unreliable.**

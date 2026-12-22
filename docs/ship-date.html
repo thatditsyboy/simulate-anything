@@ -54,6 +54,8 @@ table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 .start #repo{flex:1;min-width:200px;margin:0;min-height:44px}.start select{width:auto;max-width:100%;font:inherit;min-height:44px;padding:7px 10px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
 #pick,#columns{margin-top:12px}.drop{display:block;border:2px dashed var(--axis);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;font-weight:600}.drop:hover,.drop:focus-within{border-color:var(--main)}.drop input{display:block;margin:12px auto 0;max-width:100%}
 .start a.button{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink);border:1px solid var(--axis);border-radius:10px;padding:6px 16px;text-decoration:none}.start a.button.primary{background:var(--ink);color:var(--page)}
+fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;margin-bottom:8px}#types label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:10px}
+#bars{display:flex;gap:4px;overflow-x:auto;align-items:end}#bars button{flex:1 0 44px;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;min-height:104px;padding:4px 2px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:12px}#bars i{width:22px;background:var(--main);border-radius:4px 4px 0 0}#bars button:hover{background:var(--line)}#bars [aria-pressed=false]{color:var(--soft);text-decoration:line-through}#bars [aria-pressed=false] i{background:var(--muted)}
 </style>
 </head>
 <body>
@@ -216,6 +218,7 @@ return {
     { id: 'growth', label: 'Finished items that uncover another', min: 0, max: 95, step: 1, value: 15, unit: '%', help: 'Or new items added for every 100 finished.' },
     { id: 'focus', label: 'Team time on this project', min: 10, max: 150, step: 5, value: 100, unit: '%', help: '100% is the same focus as in the past weeks.' },
     { id: 'deadline', label: 'Promised date', min: 1, max: 156, step: 1, value: 11, unit: 'weeks' },
+    { id: 'off', label: 'Weeks off before it is done', min: 0, max: 12, step: 1, value: 0, help: 'Holidays, freezes or shutdowns when nobody works on it.' },
     { id: 'start', label: 'Starting from', type: 'date', value: '', help: 'Set this to see calendar dates.' },
   ],
   stations: [
@@ -227,9 +230,10 @@ return {
   assumptions: [
     'The next weeks look like the past weeks you entered, drawn at random in any order.',
     'Every item counts the same, whatever its size.',
+    'All the weeks off fall before the work is done.',
     'Uncovered work joins the same backlog and can uncover more work.',
   ],
-  missing: ['Holidays, sick leave and people joining or leaving', 'Blocked items and dependencies on other teams', 'Time from done to live'],
+  missing: ['Sick leave, and people joining or leaving', 'Blocked items and dependencies on other teams', 'Time from done to live'],
   verdict: (s, p, { dateAfter }) => {
     const day = (week) => (p.start ? ` (${dateAfter(p.start, week)})` : '')
     const date = s.p85 > HORIZON ? 'At this pace it may take more than three years.' : `85% likely by week ${s.p85}${day(s.p85)}.`
@@ -265,9 +269,12 @@ return {
       finished += done
       week++
     }
-    return { outcome: left > 0 ? HORIZON + 1 : week, finished, events, end: week }
+    // The break comes first on the stage. It moves every later day by the same amount.
+    if (trace) for (const e of events) if (e.t > 0) e.t += p.off
+    return { outcome: left > 0 ? HORIZON + 1 : week + p.off, finished, events, end: week + p.off }
   },
   checks: [
+    { name: 'Two weeks off move a steady 8-week plan to week 10', params: { backlog: 40, history: [5], growth: 0, focus: 100, off: 2 }, measure: (r) => r.outcome, expected: 10, tolerance: 0 },
     { name: 'Exact answer by convolution: 60 items are done by week 18 in 92.0% of futures', params: { backlog: 60, history: [3, 5, 2, 6, 4, 0, 5, 4, 3, 8], growth: 0, focus: 100 }, runs: 6000, measure: (r) => (r.outcome <= 18 ? 100 : 0), expected: 91.99, tolerance: 1.5 },
     { name: 'Steady team, no surprises: 40 items at 5 a week is 8 weeks', params: { backlog: 40, history: [5], growth: 0, focus: 100 }, measure: (r) => r.outcome, expected: 8, tolerance: 0 },
     { name: 'Uncovered work follows the geometric series: 40 / (1 - 0.2) = 50 items', params: { backlog: 40, history: [5], growth: 20, focus: 100 }, measure: (r) => r.finished, expected: 50, tolerance: 0.6 },
