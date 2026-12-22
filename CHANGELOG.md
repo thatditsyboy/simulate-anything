@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- A shared link now works in a tab that already has the page open.
+
 ## 0.2.0
 
 - The agent now opens the page where you work: a Claude artifact, your browser, or a file.

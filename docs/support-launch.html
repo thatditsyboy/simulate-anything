@@ -718,6 +718,8 @@ function frame(now) {
 }
 
 addEventListener('resize', () => result && histogram())
+// A link pasted into a tab that already shows this page only changes the hash.
+addEventListener('hashchange', () => { if (!framed) location.reload() })
 // Claude reloads an open artifact when it is republished. Keep what the viewer had set.
 const hot = window.claude?.hot
 hot?.snapshot?.(() => ({ params, checked: WORLD.params.map((p) => p.id).filter((id) => !examples.has(id)) }))
