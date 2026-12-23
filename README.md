@@ -10,6 +10,16 @@ Ask a what-if question, in your browser or your AI chat, and play with the answe
 
 ## What you can ask
 
+**In everyday life**
+
+| Question | Who asks it | |
+|---|---|---|
+| **Will my savings last until I find work?** | Anyone between jobs | [Play](https://thatditsyboy.github.io/simulate-anything/savings.html) · [Español](https://thatditsyboy.github.io/simulate-anything/savings.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/savings.hi.html) |
+| **How many people should I invite?** | Hosts and event organisers | [Play](https://thatditsyboy.github.io/simulate-anything/invites.html) · [Español](https://thatditsyboy.github.io/simulate-anything/invites.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/invites.hi.html) |
+| **Why is the waiting room always full?** | Clinics, salons, public offices | [Play](https://thatditsyboy.github.io/simulate-anything/waiting-room.html) · [Español](https://thatditsyboy.github.io/simulate-anything/waiting-room.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/waiting-room.hi.html) |
+
+**At work**
+
 | Question | Who asks it | |
 |---|---|---|
 | **When will we really ship?** | Product and project managers | [Play](https://thatditsyboy.github.io/simulate-anything/ship-date.html) |
@@ -76,6 +86,15 @@ Because one number hides the risk. Here you get:
 Numbers you have not confirmed are marked as examples, on the page and in the
 summary you paste. It is a model, not a promise. It is only as good as the numbers you give it.
 
+## Made for everyone
+
+- **Languages.** The page speaks English, Spanish, Hindi, Portuguese, French and Arabic, right to left where needed. Ask your AI in one of those and it can write the whole simulation in it. Fluent speakers have not checked the translations yet, so corrections are very welcome.
+- **Screen readers and keyboards.** The answer is read out when it changes, every chart has a table, and the time slider tells you in words what the animation shows.
+- **Clear numbers.** "About 7 in 10 runs" next to 72%, since that is easier to picture.
+- **Small and slow phones.** Each page is one file, fits a 320-pixel screen and works offline once saved.
+
+Every page passes the automated WCAG 2.2 A and AA rules in axe, in light and dark mode. Automated rules find only some problems, so please tell us what gets in your way.
+
 ## Good to know
 
 - Nothing goes public unless you ask. In Claude the page can open as a private artifact.
@@ -100,15 +119,15 @@ CSV ────┼─► settings ─► world + 1,000 runs ┼─ AI chat (ski
 you ────┘                                  └─ terminal
 ```
 
-About 1,800 lines of plain JavaScript with no dependencies. A world knows nothing about where its numbers come from or where it is shown, so one new file works everywhere.
+About 2,400 lines of plain JavaScript with no dependencies, plus translations. A world knows nothing about where its numbers come from or where it is shown, so one new file works everywhere.
 
 ## Add your own world
 
 A world is one file: some sliders, one `simulate` function and a known answer to
 test it against. The stage, the chart and the sharing come free.
 
-Worlds we would love: A/B test length, incident on-call load,
-cloud bill, hiring plan, clinic waiting room, airport security, wedding buffet.
+The [roadmap](ROADMAP.md) lists the worlds we want next, and why. You can also
+translate one: it is a file of words, with no code to understand.
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 

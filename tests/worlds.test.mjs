@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { build } from '../skills/simulate-anything/scripts/build.mjs'
+import { build, languages, loadWorld, loadWorlds, pagesOf } from '../skills/simulate-anything/scripts/build.mjs'
 import { checkWorld, worldIds } from '../skills/simulate-anything/scripts/check.mjs'
-import { Rng, defaults, findLever, quantile, runOne, simulateMany, summarise, verdictOf } from '../skills/simulate-anything/runtime/sim.js'
+import { Rng, defaults, findLever, parseSetting, quantile, runOne, simulateMany, summarise, verdictOf } from '../skills/simulate-anything/runtime/sim.js'
 
 const spread = (draw, n = 40000) => {
   const rng = new Rng(7)
@@ -48,9 +48,13 @@ test('quantile uses the nearest rank', () => {
 for (const id of worldIds()) {
   test(`world: ${id}`, async () => assert.deepEqual((await checkWorld(id)).problems, []))
   test(`page is up to date: ${id}`, async () => {
-    const page = await build(fileURLToPath(new URL(`../skills/simulate-anything/worlds/${id}/world.js`, import.meta.url)))
-    assert.equal(readFileSync(new URL(`../docs/${id}.html`, import.meta.url), 'utf8'), page, 'run: npm run build')
-    assert.ok(!/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(page), 'a page must not point at the network')
+    const w = (await loadWorlds()).find((x) => x.world.id === id)
+    const pages = pagesOf(w)
+    for (const { lang, href } of pages) {
+      const page = await build(w.file, {}, { lang, pages })
+      assert.equal(readFileSync(new URL(`../docs/${href}`, import.meta.url), 'utf8'), page, 'run: npm run build')
+      assert.ok(!/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(page), 'a page must not point at the network')
+    }
   })
 }
 
@@ -115,4 +119,50 @@ test('the checker catches worlds that cheat', async () => {
     writeFileSync(join(dir, 'world.js'), bad)
     assert.match((await checkWorld(join(dir, 'world.js'))).problems.join('\n'), want)
   }
+})
+
+test('every language has every phrase, with the same blanks to fill', () => {
+  const dir = join(skill, 'runtime/lang')
+  const read = (f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))
+  const blanks = (s) => (s.match(/\{\w+\}/g) ?? []).sort()
+  const en = read('en.json')
+  for (const f of readdirSync(dir)) {
+    const other = read(f)
+    assert.deepEqual(Object.keys(other).sort(), Object.keys(en).sort(), f)
+    for (const key of Object.keys(en)) assert.deepEqual(blanks(other[key]), blanks(en[key]), `${f}: ${key}`)
+  }
+})
+
+test('a translation changes the words and never the numbers', async () => {
+  for (const { file, world } of await loadWorlds()) for (const lang of languages(file)) {
+    const there = await loadWorld(file, lang)
+    assert.notEqual(there.title, world.title)
+    assert.deepEqual(simulateMany(there, defaults(there), 200), simulateMany(world, defaults(world), 200))
+  }
+  await assert.rejects(loadWorld(join(skill, 'worlds/savings/world.js'), 'xx'), /not available in "xx"/)
+})
+
+test('the checker catches a translation that is incomplete or touches the model', async () => {
+  const hi = readFileSync(join(skill, 'worlds/savings/hi.js'), 'utf8')
+  for (const [want, spoil] of [[/missing station spare/, (s) => s.replace(/, spare: '[^']+'/, '')], [/may not change simulate/, (s) => s.replace("lang: 'hi',", "lang: 'hi', simulate: () => ({ outcome: 1 }),")], [/may not change savings value/, (s) => s.replace('savings: { ', 'savings: { value: 1, ')]]) {
+    const dir = join(temp(), 'savings')
+    mkdirSync(dir)
+    writeFileSync(join(dir, 'world.js'), readFileSync(join(skill, 'worlds/savings/world.js')))
+    assert.notEqual(spoil(hi), hi)
+    writeFileSync(join(dir, 'hi.js'), spoil(hi))
+    assert.match((await checkWorld(join(dir, 'world.js'))).problems.join('\n'), want)
+  }
+})
+
+test('numbers typed on Hindi, Arabic and Persian keyboards are read', () => {
+  const list = { type: 'list' }
+  assert.deepEqual(parseSetting(list, '५, ३, १०'), [5, 3, 10])
+  assert.deepEqual(parseSetting(list, '٥، ٣، ١٠'), [5, 3, 10])
+  assert.equal(parseSetting({ min: 0, max: 99, step: 1 }, '۴۲'), 42)
+})
+
+test('the terminal answers in one language', () => {
+  const r = node(join(skill, 'scripts/cli.mjs'), 'savings', '--lang', 'es', '--no-open', '-o', join(temp(), 'x.html'))
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout.split('\n')[0], /Para que el objetivo sea probable al 85%, reduce el gasto un \d+%\.$/)
 })

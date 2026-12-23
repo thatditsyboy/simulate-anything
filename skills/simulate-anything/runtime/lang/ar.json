@@ -1,0 +1,22 @@
+{
+  "name": "العربية", "locale": "ar-u-nu-latn", "dir": "rtl", "language": "اللغة",
+  "pause": "إيقاف", "play": "تشغيل", "replay": "إعادة", "time": "الوقت", "which": "أي محاكاة تشاهد",
+  "unlucky": "حظ سيئ", "typical": "المعتاد", "lucky": "حظ جيد",
+  "exact": "{label}، القيمة الدقيقة", "values": "قيم", "notSet": "غير محدد",
+  "example": "رقم للمثال. يرجى التحقق منه.", "examples": "هذه أرقام للمثال. غيّرها إلى أرقامك.",
+  "useList": "استخدم أرقامًا مثل 5, 3, 6.", "useRange": "استخدم رقمًا من {min} إلى {max}.", "stillOld": "ما زالت النتائج تعتمد آخر قيمة صحيحة.",
+  "pin": "تثبيت للمقارنة", "unpin": "إلغاء التثبيت", "pinnedPlan": "الخطة المثبتة", "pinned": "المثبتة",
+  "copied": "تم النسخ", "copyFailed": "تعذر النسخ", "copySummary": "نسخ الملخص", "copyLink": "نسخ الرابط", "saveCopy": "حفظ نسخة",
+  "chanceLine": "احتمال تحقيق الهدف ({goal}): {chance}. في 8 من كل 10 مرات: من {from} إلى {to}.",
+  "compare": "{label}: احتمال {chance}، وعادةً {value}.", "now": "الآن: {chance}، وعادةً {value}.",
+  "inputs": "المدخلات: {list}", "exampleMark": " (مثال، لم يتم التحقق منه)", "leftOut": "غير مشمول: {list}", "notPromise": "هذا نموذج وليس وعدًا. عدد مرات المحاكاة: {n}.",
+  "failed": "خطأ:", "checked": "المتوقع {a}، والناتج {b}.", "checkModel": "تحقق من هذا النموذج", "runChecks": "تشغيل الفحوص هنا",
+  "showNumbers": "عرض الأرقام", "across": "{label}، عدد مرات المحاكاة: {n}", "change": "غيّر الخطة", "assumes": "يفترض هذا النموذج", "leaves": "لا يشمل هذا النموذج",
+  "heroNote": "احتمال تحقيق الهدف. {label}: {goal}", "inTen": "نحو {n} من كل 10 مرات.", "underOne": "أقل من مرة واحدة من كل 10.", "overNine": "أكثر من 9 من كل 10 مرات.",
+  "over": "أكثر من {x}", "under": "أقل من {x}", "moreThan": "أكثر من {x}", "range": "من {a} إلى {b}", "orMore": "{x} أو أكثر", "orLess": "{x} أو أقل",
+  "chartLabel": "{label}: تحقق الهدف في {chance} من المرات، و8 من كل 10 نتائج بين {from} و{to}",
+  "goalAt": "الهدف {x}", "tip": "{range}: {share} من المرات", "tipPinned": "، المثبتة {share}", "hits": "يحقق الهدف", "misses": "لا يحققه", "share": "النسبة من المرات",
+  "goalHit": "تحقق الهدف", "goalMissed": "لم يتحقق الهدف", "eachItem": "كل بطاقة تمثل نحو {n}", "eachPerson": "كل شكل يمثل نحو {n} من الأشخاص",
+  "run": "{luck}. {label}: {value}. في النهاية: {places}.",
+  "cannot": "تغيير \"{label}\" وحده لا يكفي لجعل احتمال تحقيق الهدف 85%.", "reach": "لجعل احتمال تحقيق الهدف نحو 85%، {change}."
+}

@@ -1,5 +1,6 @@
 // The page: one replayed run on the stage, a thousand runs in the chart.
-// Expects WORLD, PRESET (settings chosen at build time) and the functions from sim.js in scope.
+// Expects WORLD, PRESET (settings chosen at build time), SAY (the page's own words), PAGES
+// (the same world in other languages) and the functions from sim.js in scope.
 const RUNS = 1000
 // The page as it was built, before anything is drawn. "Save a copy" writes this back with new settings.
 const ORIGINAL = document.documentElement.outerHTML
@@ -17,11 +18,13 @@ const svg = (tag, attrs = {}, text) => {
   if (text !== undefined) n.textContent = text
   return n
 }
+const T = (key, values = {}) => SAY[key].replace(/\{(\w+)\}/g, (_, name) => values[name])
+const rtl = SAY.dir === 'rtl'
 const digits = WORLD.outcome.digits ?? 0
-const plain = (x, d = digits) => x.toLocaleString('en-US', { maximumFractionDigits: d })
-const num = (x) => (x > (WORLD.outcome.cap ?? Infinity) ? `more than ${plain(WORLD.outcome.cap)}` : plain(x))
+const plain = (x, d = digits) => x.toLocaleString(SAY.locale, { maximumFractionDigits: d })
+const num = (x) => (x > (WORLD.outcome.cap ?? Infinity) ? T('moreThan', { x: plain(WORLD.outcome.cap) }) : plain(x))
 const spaced = (unit) => (!unit || unit.startsWith('%') ? unit ?? '' : ` ${unit}`)
-const show = (p, v) => p.type === 'date' ? (v ? words.dateAfter(v, 0) : 'not set') : `${v.toLocaleString('en-US')}${spaced(p.unit)}`
+const show = (p, v) => p.type === 'date' ? (v ? words.dateAfter(v, 0, WORLD.lang) : T('notSet')) : `${v.toLocaleString(SAY.locale)}${spaced(p.unit)}`
 const lower = WORLD.outcome.better === 'lower'
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -33,7 +36,7 @@ let params = read((id) => fromHash.get(id))
 const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && !fromHash.has(id) && WORLD.params.find((p) => p.id === id).type !== 'date'))
 const askable = WORLD.params.filter((p) => p.type !== 'date').length
 let pinned = null
-let pinLabel = 'Pinned plan'
+let pinLabel = T('pinnedPlan')
 let touched = false
 let result = null
 let mood = 'typical'
@@ -42,32 +45,33 @@ let mood = 'typical'
 const stage = el('canvas', { id: 'stage' })
 stage.setAttribute('role', 'img')
 const scrub = el('input', { type: 'range', min: 0, max: 1000, value: 0 })
-scrub.setAttribute('aria-label', 'Time')
+scrub.setAttribute('aria-label', T('time'))
 const clock = el('span', { className: 'clock' })
-const play = el('button', { textContent: 'Pause' })
-const moods = el('div', { className: 'row' }, ...[['unlucky', 'Bad luck'], ['typical', 'Typical'], ['lucky', 'Good luck']].map(([id, label]) => {
+const play = el('button', { textContent: T('pause') })
+const moods = el('div', { className: 'row' }, ...['unlucky', 'typical', 'lucky'].map((id) => [id, T(id)]).map(([id, label]) => {
   const b = el('button', { textContent: label, onclick: () => { mood = id; replay() } })
   b.dataset.mood = id
   return b
 }))
 moods.setAttribute('role', 'group')
-moods.setAttribute('aria-label', 'Which run to watch')
+moods.setAttribute('aria-label', T('which'))
 
 const fields = el('div')
 for (const p of WORLD.params) {
   const id = `p-${p.id}`
   const list = p.type === 'list'
+  const amount = p.type === 'amount'
   const out = p.type ? el('output', { id: `${id}-out` }) : el('input', { id: `${id}-out`, type: 'number', min: p.min, max: p.max, step: p.step })
-  if (!p.type) out.setAttribute('aria-label', `${p.label}, exact`)
-  const input = el('input', p.type === 'date' ? { id, type: 'date', value: params[p.id] } : list ? { id, type: 'text', value: params[p.id].join(', ') } : { id, type: 'range', min: p.min, max: p.max, step: p.step, value: params[p.id] })
+  if (!p.type) out.setAttribute('aria-label', T('exact', { label: p.label }))
+  const input = el('input', p.type === 'date' ? { id, type: 'date', value: params[p.id] } : list ? { id, type: 'text', value: params[p.id].join(', ') } : amount ? { id, type: 'number', inputMode: 'decimal', min: p.min, max: p.max, step: 'any', value: params[p.id] } : { id, type: 'range', min: p.min, max: p.max, step: p.step, value: params[p.id] })
   const unit = p.type ? '' : (p.unit ?? '')
   const label = el('div', { className: 'head' }, el('label', { htmlFor: id, textContent: p.label }), el('span', {}, out, unit && el('span', { textContent: unit.startsWith('%') || !unit ? unit : ` ${unit}` })))
   const problem = el('div', { className: 'soft', role: 'alert' })
-  const guess = el('div', { className: 'guess', id: `${id}-guess`, textContent: 'Example number. Please check.' })
+  const guess = el('div', { className: 'guess', id: `${id}-guess`, textContent: T('example') })
   const change = (from) => {
     const v = parseSetting(p, from.value)
     from.setAttribute('aria-invalid', String(v === null))
-    problem.textContent = v !== null ? '' : `${list ? 'Use numbers like 5, 3, 6.' : `Use a number from ${p.min} to ${p.max}.`} The results still show the last good value.`
+    problem.textContent = v !== null ? '' : `${list ? T('useList') : T('useRange', { min: plain(p.min), max: plain(p.max) })} ${T('stillOld')}`
     if (v === null) return
     examples.delete(p.id)
     params = { ...params, [p.id]: v }
@@ -82,25 +86,29 @@ for (const p of WORLD.params) {
 const sync = (typing) => {
   for (const p of WORLD.params) {
     const out = $(`p-${p.id}-out`)
-    if (!p.type) { if (out !== typing) { out.value = params[p.id]; out.setAttribute('aria-invalid', 'false') } } else out.textContent = p.type === 'list' ? `${params[p.id].length} ${p.of ?? 'values'}` : show(p, params[p.id])
+    if (!p.type) { if (out !== typing) { out.value = params[p.id]; out.setAttribute('aria-invalid', 'false') } } else out.textContent = p.type === 'list' ? `${params[p.id].length} ${p.of ?? T('values')}` : show(p, params[p.id])
   }
+  for (const p of WORLD.params) if (!p.type) $(`p-${p.id}`).setAttribute('aria-valuetext', show(p, params[p.id]))
   // On an untouched demo everything is an example, so one note says it. After that, flag each one.
   for (const p of WORLD.params) $(`p-${p.id}-guess`).hidden = examples.size === askable || !examples.has(p.id)
   demoNote.hidden = examples.size !== askable
 }
 
-const demoNote = el('p', { className: 'guess', textContent: 'These are example numbers. Change them to yours.' })
+const demoNote = el('p', { className: 'guess', textContent: T('examples') })
 const hero = el('div', { className: 'hero' })
 const heroNote = el('div', { className: 'soft' })
-const verdict = el('p', { className: 'verdict', role: 'status' })
+const inTen = el('div')
+const verdict = el('p', { className: 'verdict' })
+// Read out as one sentence once the numbers settle, not at every step of a slider.
+const spoken = el('p', { className: 'unseen', role: 'status' })
 const change = el('p', { className: 'soft' })
 const lever = el('p', { className: 'verdict' })
 const chart = el('div')
 const legend = el('div', { className: 'soft' })
-const pin = el('button', { textContent: 'Pin to compare', onclick: () => { touched = true; pinned = pinned ? null : result; pinLabel = 'Pinned plan'; draw() } })
+const pin = el('button', { textContent: T('pin'), onclick: () => { touched = true; pinned = pinned ? null : result; pinLabel = T('pinnedPlan'); draw() } })
 const copy = (button, text) => {
   const label = button.textContent
-  const done = (ok) => { button.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { button.textContent = label }, 1400) }
+  const done = (ok) => { button.textContent = T(ok ? 'copied' : 'copyFailed'); setTimeout(() => { button.textContent = label }, 1400) }
   const old = () => {
     const area = el('textarea', { value: text })
     document.body.append(area)
@@ -117,21 +125,22 @@ const link = () => {
 }
 const goalParam = WORLD.params.find((p) => p.id === WORLD.goal)
 const goalText = () => show(goalParam, result.params[WORLD.goal])
+const compared = () => T('compare', { label: pinLabel, chance: pct(pinned.s.chance), value: `${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}` })
 const summaryText = () => [
   `*${WORLD.title}*`,
   [verdictOf(WORLD, result.s, result.params), leverText].filter(Boolean).join(' '),
-  `Chance of hitting the goal (${goalText()}): ${pct(result.s.chance)}. In 8 of 10 runs: ${num(result.s.p10)} to ${num(result.s.p90)}${spaced(WORLD.outcome.unit)}.`,
-  ...(pinned ? [`${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}.`] : []),
-  `Inputs: ${WORLD.params.map((p) => `${p.label.toLowerCase()} ${p.type === 'list' ? result.params[p.id].join('/') : show(p, result.params[p.id])}${examples.has(p.id) ? ' (example, not checked)' : ''}`).join('; ')}`,
-  `Left out: ${WORLD.missing.join('; ').toLowerCase()}`,
-  `Model, not a promise. ${RUNS.toLocaleString('en-US')} simulated runs.`,
+  T('chanceLine', { goal: goalText(), chance: pct(result.s.chance), from: num(result.s.p10), to: `${num(result.s.p90)}${spaced(WORLD.outcome.unit)}` }),
+  ...(pinned ? [compared()] : []),
+  T('inputs', { list: WORLD.params.map((p) => `${p.label.toLocaleLowerCase(WORLD.lang)} ${p.type === 'list' ? result.params[p.id].join('/') : show(p, result.params[p.id])}${examples.has(p.id) ? T('exampleMark') : ''}`).join('; ') }),
+  T('leftOut', { list: WORLD.missing.join('; ').toLocaleLowerCase(WORLD.lang) }),
+  T('notPromise', { n: plain(RUNS) }),
 ].join('\n')
-const slack = el('button', { textContent: 'Copy summary', className: 'primary' })
+const slack = el('button', { textContent: T('copySummary'), className: 'primary' })
 slack.onclick = () => copy(slack, summaryText())
-const share = el('button', { textContent: 'Copy link' })
+const share = el('button', { textContent: T('copyLink') })
 share.onclick = () => copy(share, link())
 share.hidden = framed || !/^https?:$/.test(location.protocol) // elsewhere the link would open for nobody else
-const save = el('button', { textContent: 'Save a copy' })
+const save = el('button', { textContent: T('saveCopy') })
 save.hidden = framed
 save.onclick = () => {
   const settings = Object.fromEntries(Object.entries(result.params).filter(([k]) => !examples.has(k)))
@@ -145,7 +154,7 @@ save.onclick = () => {
 let answer
 const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
 const checkList = el('ul', {}, ...WORLD.checks.map((c) => el('li', { textContent: c.name })))
-const checkButton = el('button', { textContent: 'Run the checks here' })
+const checkButton = el('button', { textContent: T('runChecks') })
 checkButton.onclick = async () => {
   checkButton.disabled = true
   for (const [i, c] of WORLD.checks.entries()) {
@@ -158,30 +167,43 @@ checkButton.onclick = async () => {
     }
     const got = sum / n
     const ok = Math.abs(got - c.expected) <= c.tolerance
-    checkList.children[i].textContent = `${ok ? '✓' : '✗ FAILED:'} ${c.name}. Expected ${+c.expected.toFixed(2)}, got ${+got.toFixed(2)}.`
+    checkList.children[i].textContent = `${ok ? '✓' : `✗ ${T('failed')}`} ${c.name}. ${T('checked', { a: plain(c.expected, 2), b: plain(got, 2) })}`
   }
   checkButton.disabled = false
 }
-const details = el('details', {}, el('summary', { textContent: 'Show the numbers' }), el('div', { id: 'table' }))
+const details = el('details', {}, el('summary', { textContent: T('showNumbers') }), el('div', { id: 'table' }))
 const tip = el('div', { id: 'tip' })
-document.body.append(el('main', {},
+// The same world in other languages. Only on the website: a saved copy has no neighbours.
+const tongues = el('nav', { className: 'row tongues', hidden: framed || PAGES.length < 2 || !/^https?:$/.test(location.protocol) }, ...PAGES.map((x) => {
+  const a = el('a', { href: x.href, lang: x.lang, hreflang: x.lang, textContent: x.name })
+  if (x.lang === (WORLD.lang ?? 'en')) a.setAttribute('aria-current', 'page')
+  a.onclick = () => { a.href = `${x.href}#${link().split('#')[1]}` }
+  return a
+}))
+tongues.setAttribute('aria-label', T('language'))
+document.body.append(el('main', {}, tongues, spoken,
   el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
   el('div', { className: 'grid' },
     el('div', { className: 'left' },
       el('section', { className: 'panel stage' }, stage, el('div', { className: 'row bar' }, play, scrub, clock, moods)),
       answer = el('section', { className: 'panel answer' },
-        el('div', {}, hero, heroNote, verdict, lever, change, pin),
-        el('div', {}, el('h2', { textContent: `${WORLD.outcome.label}, across ${RUNS.toLocaleString('en-US')} runs` }), legend, chart, details))),
-    el('section', { className: 'panel' }, el('h2', { textContent: 'Change the plan' }), demoNote, fields)),
+        el('div', {}, hero, heroNote, inTen, verdict, lever, change, pin),
+        el('div', {}, el('h2', { textContent: T('across', { label: WORLD.outcome.label, n: plain(RUNS) }) }), legend, chart, details))),
+    el('section', { className: 'panel' }, el('h2', { textContent: T('change') }), demoNote, fields)),
   el('div', { className: 'panel notes' },
-    section('This assumes', WORLD.assumptions),
-    section('This leaves out', WORLD.missing),
-    el('section', {}, el('h2', { textContent: 'Check this model' }), checkList, checkButton))), tip)
+    section(T('assumes'), WORLD.assumptions),
+    section(T('leaves'), WORLD.missing),
+    el('section', {}, el('h2', { textContent: T('checkModel') }), checkList, checkButton))), tip)
 
 // ---- running ---------------------------------------------------------------------------
+// On a phone the sliders sit far below the answer, so a small copy of it follows along.
+const follow = el('div', { id: 'follow', hidden: true })
+follow.setAttribute('aria-hidden', 'true') // `spoken` already reads it out
+document.body.append(follow)
+if (!framed) new IntersectionObserver(([x]) => { follow.hidden = x.isIntersecting || x.boundingClientRect.top > 0 }).observe(hero)
 let ticket = 0
 let timer = 0
-const busy = (on) => { for (const b of [pin, slack, share, save]) b.disabled = on; answer.style.opacity = on ? 0.55 : 1 }
+const busy = (on) => { for (const b of [pin, slack, share, save]) b.disabled = on; answer.style.opacity = follow.style.opacity = on ? 0.55 : 1 }
 const later = () => { ticket++; busy(true); clearTimeout(timer); timer = setTimeout(run, 90) }
 async function run() {
   const mine = ++ticket
@@ -208,9 +230,10 @@ async function run() {
   draw()
   replay()
   busy(false)
-  const text = await findLever(WORLD, p, async () => { await new Promise((done) => setTimeout(done)); return mine === ticket })
+  const text = await findLever(WORLD, p, async () => { await new Promise((done) => setTimeout(done)); return mine === ticket }, SAY)
   if (mine !== ticket) return
   leverText = lever.textContent = text
+  spoken.textContent = [`${hero.textContent} ${heroNote.textContent}.`, verdict.textContent, text].join(' ')
   tell()
 }
 
@@ -221,14 +244,18 @@ const evaluate = (p, n) => {
 let leverText = ''
 let tell = () => {}
 
-const pct = (x) => (x > 0.99 && x < 1 ? 'over 99%' : x > 0 && x < 0.01 ? 'under 1%' : `${Math.round(100 * x)}%`)
+const pct = (x) => (x > 0.99 && x < 1 ? T('over', { x: '99%' }) : x > 0 && x < 0.01 ? T('under', { x: '1%' }) : `${Math.round(100 * x)}%`)
+// Counts out of ten are easier to picture than a percentage.
+const tenths = (x) => (x === 0 || x === 1 ? '' : x < 0.1 ? T('underOne') : x > 0.9 ? T('overNine') : T('inTen', { n: Math.round(10 * x) }))
 function draw() {
   const { s, params } = result
   hero.textContent = pct(s.chance)
-  heroNote.textContent = `chance of hitting the goal. ${goalParam.label}: ${goalText()}`
+  heroNote.textContent = T('heroNote', { label: goalParam.label, goal: goalText() })
+  inTen.textContent = tenths(s.chance)
+  follow.replaceChildren(el('strong', { textContent: hero.textContent }), ` ${T('goalAt', { x: goalText() })}`)
   verdict.textContent = verdictOf(WORLD, s, params)
-  pin.textContent = pinned ? 'Unpin' : 'Pin to compare'
-  change.textContent = pinned ? `${pinLabel}: ${pct(pinned.s.chance)} chance, typically ${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}. Now: ${pct(s.chance)}, typically ${num(s.p50)}${spaced(WORLD.outcome.unit)}.` : ''
+  pin.textContent = T(pinned ? 'unpin' : 'pin')
+  change.textContent = pinned ? `${compared()} ${T('now', { chance: pct(s.chance), value: `${num(s.p50)}${spaced(WORLD.outcome.unit)}` })}` : ''
   histogram()
 }
 
@@ -263,18 +290,24 @@ function histogram() {
   const top = Math.max(...bins.flat())
   const w = W / count
   const y = (n) => base - (n / top) * (base - 24)
-  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${WORLD.outcome.label}: ${pct(result.s.chance)} of runs hit the goal, and 8 of 10 fall between ${num(result.s.p10)} and ${num(result.s.p90)}` })
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': T('chartLabel', { label: WORLD.outcome.label, chance: pct(result.s.chance), from: num(result.s.p10), to: num(result.s.p90) }) })
   root.append(svg('line', { x1: 0, x2: W, y1: base, y2: base, stroke: 'var(--axis)' }))
   const name = (i) => {
     const floor = WORLD.outcome.floor ?? -Infinity
     let [a, b] = whole ? (lower ? [from(i) + 1, from(i) + step] : [from(i), from(i) + step - 1]) : [from(i), from(i) + step]
     if (b <= floor) return plain(floor, places)
     a = Math.max(a, floor)
-    if (i === count - 1 && all.some((x) => slot(x) > final)) return `${plain(a, places)} or more`
-    if (i === 0 && all.some((x) => slot(x) < first)) return `${plain(b, places)} or less`
-    return a === b ? plain(a, places) : `${plain(a, places)} to ${plain(b, places)}`
+    if (i === count - 1 && all.some((x) => slot(x) > final)) return T('orMore', { x: plain(a, places) })
+    if (i === 0 && all.some((x) => slot(x) < first)) return T('orLess', { x: plain(b, places) })
+    return a === b ? plain(a, places) : T('range', { a: plain(a, places), b: plain(b, places) })
+  }
+  const mark = (i) => {
+    const text = plain(Math.max(WORLD.outcome.floor ?? -Infinity, whole && lower ? from(i) + 1 : from(i)), places)
+    const half = text.length * 3.6 // keeps the first and last label inside the chart
+    return svg('text', { x: Math.min(W - half, Math.max(half, i * w + w / 2)), y: base + 18, 'text-anchor': 'middle' }, text)
   }
   const meets = (i) => met(first + i)
+  const part = (n) => `${plain((100 * n) / RUNS, 1)}%`
   bins[0].forEach((n, i) => {
     if (n) {
       const h = base - y(n)
@@ -282,7 +315,7 @@ function histogram() {
       const [x0, x1] = [i * w + 1, (i + 1) * w - 1]
       root.append(svg('path', { d: `M${x0} ${base}V${y(n) + r}Q${x0} ${y(n)} ${x0 + r} ${y(n)}H${x1 - r}Q${x1} ${y(n)} ${x1} ${y(n) + r}V${base}Z`, fill: meets(i) ? 'var(--main)' : 'var(--muted)' }))
     }
-    if (i % Math.ceil((count * 46) / W) === 0) root.append(svg('text', { x: i * w + w / 2, y: base + 18, 'text-anchor': 'middle' }, plain(Math.max(WORLD.outcome.floor ?? -Infinity, whole && lower ? from(i) + 1 : from(i)), places)))
+    if (i % Math.ceil((count * 46) / W) === 0) root.append(mark(i))
   })
   if (pinned) {
     const d = bins[1].map((n, i) => `${i ? 'L' : 'M'}${i * w} ${y(n)}H${(i + 1) * w}`).join('')
@@ -291,12 +324,12 @@ function histogram() {
   const gx = ((lower ? 1 : 0) - first) * w
   if (gx >= 0 && gx <= W) {
     root.append(svg('line', { x1: gx, x2: gx, y1: 12, y2: base, stroke: 'var(--ink)', 'stroke-dasharray': '4 4' }))
-    root.append(svg('text', { x: gx + (gx > W * 0.75 ? -6 : 6), y: 14, 'text-anchor': gx > W * 0.75 ? 'end' : 'start', style: 'fill:var(--ink);font-weight:700' }, `Goal ${plain(goal, 2)}`))
+    root.append(svg('text', { x: gx + (gx > W * 0.75 ? -6 : 6), y: 14, 'text-anchor': gx > W * 0.75 ? 'end' : 'start', style: 'fill:var(--ink);font-weight:700' }, T('goalAt', { x: plain(goal, 2) })))
   }
   bins[0].forEach((n, i) => {
     const hit = svg('rect', { x: i * w, y: 0, width: w, height: base, fill: 'transparent' })
     hit.addEventListener('pointermove', (e) => {
-      tip.textContent = `${name(i)}${spaced(WORLD.outcome.unit)}: ${((100 * n) / RUNS).toFixed(1)}% of runs${pinned ? `, pinned ${((100 * bins[1][i]) / RUNS).toFixed(1)}%` : ''}`
+      tip.textContent = `${T('tip', { range: `${name(i)}${spaced(WORLD.outcome.unit)}`, share: part(n) })}${pinned ? T('tipPinned', { share: part(bins[1][i]) }) : ''}`
       tip.style.opacity = 1
       tip.style.left = `${Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`
       tip.style.top = `${e.clientY - 40}px`
@@ -307,10 +340,10 @@ function histogram() {
   root.append(svg('text', { x: W / 2, y: H - 4, 'text-anchor': 'middle' }, `${WORLD.outcome.label}`))
   chart.replaceChildren(root)
   const key = (color, text) => { const i = el('i'); i.style.background = color; return el('span', { className: 'key' }, i, text) }
-  legend.replaceChildren(key('var(--main)', 'Hits the goal'), key('var(--muted)', 'Misses'), ...(pinned ? [key('var(--before)', pinLabel)] : []))
+  legend.replaceChildren(key('var(--main)', T('hits')), key('var(--muted)', T('misses')), ...(pinned ? [key('var(--before)', pinLabel)] : []))
   $('table').replaceChildren(el('table', {},
-    el('tr', {}, ...[WORLD.outcome.label, 'Share of runs', ...(pinned ? ['Pinned'] : [])].map((t) => el('th', { textContent: t }))),
-    ...bins[0].map((n, i) => el('tr', {}, ...[name(i), `${((100 * n) / RUNS).toFixed(1)}%`, ...(pinned ? [`${((100 * bins[1][i]) / RUNS).toFixed(1)}%`] : [])].map((t) => el('td', { textContent: t }))))))
+    el('tr', {}, ...[WORLD.outcome.label, T('share'), ...(pinned ? [T('pinned')] : [])].map((t) => el('th', { scope: 'col', textContent: t }))),
+    ...bins[0].map((n, i) => el('tr', {}, ...[name(i), part(n), ...(pinned ? [part(bins[1][i])] : [])].map((t) => el('td', { textContent: t }))))))
 }
 
 // ---- the stage -------------------------------------------------------------------------
@@ -341,11 +374,29 @@ function replay() {
   film = { events, most, each, end: r.end, outcome: r.outcome, goal: result.params[WORLD.goal], pos: new Map() }
   at = calm ? 1 : 0
   setPlaying(!calm)
-  stage.setAttribute('aria-label', `${mood} run: ${WORLD.outcome.label} ${num(r.outcome)}`)
+  stage.setAttribute('aria-label', T('run', { luck: T(mood), label: WORLD.outcome.label, value: `${num(r.outcome)}${spaced(WORLD.outcome.unit)}`, places: placesAt(1) }))
+  describe()
 }
-const setPlaying = (on) => { playing = on; play.textContent = on ? 'Pause' : at >= 1 ? 'Replay' : 'Play' }
+/** Where everything is at one moment, in words: the animation for someone who cannot see it. */
+const placesAt = (at) => {
+  const now = new Map()
+  for (const e of film.events) { if (e.t > at * film.end * 1.0001) break; now.set(e.id, e.at) }
+  const n = {}
+  for (const x of now.values()) n[x] = (n[x] ?? 0) + 1
+  return WORLD.stations.map((s) => `${s.label} ${plain(Math.round((n[s.id] ?? 0) * film.each), 0)}`).join(', ')
+}
+const describe = () => scrub.setAttribute('aria-valuetext', `${WORLD.clock(at * film.end)}. ${placesAt(at)}`)
+const setPlaying = (on) => { playing = on; play.textContent = T(on ? 'pause' : at >= 1 ? 'replay' : 'play'); if (!on && film) describe() }
 play.onclick = () => { if (at >= 1) { at = 0; film?.pos.clear() } setPlaying(!playing) }
 scrub.oninput = () => { at = scrub.value / 1000; setPlaying(false) }
+// A thousand tiny steps is a long way by keyboard. Arrows move a fiftieth of the run.
+scrub.onkeydown = (e) => {
+  const step = { ArrowRight: rtl ? -1 : 1, ArrowUp: 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: -1 }[e.key]
+  if (!step) return
+  e.preventDefault()
+  at = Math.min(1, Math.max(0, at + step / 50))
+  setPlaying(false)
+}
 
 const ctx = stage.getContext('2d')
 let ink = {}
@@ -366,7 +417,7 @@ function place(width) {
   const skew = Math.min(46, cell * 0.16)
   return { height, slabs: WORLD.stations.map((s, i) => {
     const w = cell - skew - cell * 0.1
-    return { ...s, x: (i % cols) * cell + cell * 0.05, y: Math.floor(i / cols) * row + row * 0.3, w, h: row * 0.56, skew }
+    return { ...s, x: (rtl ? cols - 1 - (i % cols) : i % cols) * cell + cell * 0.05, y: Math.floor(i / cols) * row + row * 0.3, w, h: row * 0.56, skew }
   }) }
 }
 const spot = (slab, i, most) => {
@@ -419,6 +470,7 @@ function frame(now) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, width, height)
+  ctx.direction = SAY.dir
 
   const now_ = new Map()
   for (const e of film.events) { if (e.t > t) break; now_.delete(e.id); now_.set(e.id, e) }
@@ -436,10 +488,10 @@ function frame(now) {
     ctx.textAlign = 'left'
     ctx.fillStyle = ink.ink
     ctx.font = `800 ${width < 700 ? 20 : 26}px ui-rounded, system-ui`
-    ctx.fillText(Math.round(groups[s.id].length * film.each).toLocaleString('en-US'), s.x + s.skew, s.y - 32)
+    ctx.fillText(Math.round(groups[s.id].length * film.each).toLocaleString(SAY.locale), s.x + s.skew, s.y - 32)
     ctx.fillStyle = ink.soft
     ctx.font = '600 13px ui-rounded, system-ui'
-    ctx.fillText(s.label, s.x + s.skew, s.y - 15)
+    ctx.fillText(s.label, s.x + s.skew, s.y - 15, s.w)
   }
   const pieces = []
   for (const s of slabs) groups[s.id].forEach((e, i) => {
@@ -458,7 +510,7 @@ function frame(now) {
   if (at >= 1) {
     const hit = lower ? film.outcome <= film.goal : film.outcome >= film.goal
     const close = film.outcome !== film.goal && num(film.outcome) === num(film.goal)
-    const text = `${hit ? 'Goal hit' : 'Goal missed'}: ${close ? plain(film.outcome, digits + 1) : num(film.outcome)}${spaced(WORLD.outcome.unit)}`
+    const text = `${T(hit ? 'goalHit' : 'goalMissed')}: ${close ? plain(film.outcome, digits + 1) : num(film.outcome)}${spaced(WORLD.outcome.unit)}`
     ctx.font = '800 17px ui-rounded, system-ui'
     ctx.textAlign = 'center'
     const w = ctx.measureText(text).width + 32
@@ -467,7 +519,7 @@ function frame(now) {
   }
   if (film.each > 1.01) {
     ctx.fillStyle = ink.soft; ctx.font = '12px ui-rounded, system-ui'; ctx.textAlign = 'right'
-    ctx.fillText(`1 figure is about ${Math.round(film.each)} ${WORLD.piece === 'card' ? 'items' : 'people'}`, width - 12, height - 10)
+    ctx.fillText(T(WORLD.piece === 'card' ? 'eachItem' : 'eachPerson', { n: plain(film.each, 0) }), width - 12, height - 10)
   }
 }
 

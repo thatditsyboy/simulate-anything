@@ -90,29 +90,48 @@ export function simulateMany(world, params, n = 1000) {
   return outcomes
 }
 
+/** Digits from Hindi, Arabic, Bengali and other keyboards, as the ones Number() reads. */
+const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xff10]
+const latin = (s) => s.replace(/\p{Nd}/gu, (c) => { const z = ZEROS.find((x) => c.codePointAt(0) >= x && c.codePointAt(0) < x + 10); return z ? c.codePointAt(0) - z : c })
+
+/** A world in another language: the same model with its words replaced. */
+export function localise(world, text) {
+  if (!text) return world
+  return {
+    ...world, ...text,
+    outcome: { ...world.outcome, ...text.outcome },
+    params: world.params.map((p) => ({ ...p, ...text.params[p.id] })),
+    stations: world.stations.map((s) => ({ ...s, label: text.stations[s.id] })),
+    checks: world.checks.map((c, i) => ({ ...c, name: text.checks[i] })),
+    ...(world.lever && { lever: { ...world.lever, ...text.lever } }),
+    ...(world.baseline && { baseline: { ...world.baseline, ...text.baseline } }),
+  }
+}
+
 /** Reads a setting. Returns null when it is not usable, so callers can refuse it. */
 export function parseSetting(p, raw) {
   if (p.type === 'list') {
-    const list = (Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/).filter(Boolean)).map(Number)
+    const list = (Array.isArray(raw) ? raw : latin(String(raw)).split(/[\s,،、]+/).filter(Boolean)).map(Number)
     return list.length && list.length <= 200 && list.every((x) => Number.isFinite(x) && x >= 0) && list.some((x) => x > 0) ? list : null
   }
   if (p.type === 'date') {
     if (raw === '') return ''
     return /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw : null
   }
-  const v = raw === '' || raw === null || raw === undefined ? NaN : Number(raw)
+  const v = raw === '' || raw === null || raw === undefined ? NaN : Number(typeof raw === 'string' ? latin(raw) : raw)
   if (!Number.isFinite(v) || v < p.min || v > p.max) return null
   return +(p.min + Math.round((v - p.min) / p.step) * p.step).toFixed(6)
 }
 
 /** Helpers a verdict may use. Dates are UTC, so a forecast reads the same everywhere. */
 export const words = {
-  dateAfter: (start, weeks) => new Date(Date.parse(start) + weeks * 7 * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
+  dateAfter: (start, weeks, locale = 'en-GB') => new Date(Date.parse(start) + weeks * 7 * 864e5).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
 }
-export const verdictOf = (world, s, params) => world.verdict(s, params, words)
+export const verdictOf = (world, s, params) => world.verdict(s, params, { dateAfter: (start, weeks) => words.dateAfter(start, weeks, world.lang) })
 
+const LEVER = { cannot: 'Changing "{label}" alone cannot make this goal 85% likely.', reach: 'To make the goal about 85% likely, {change}.' }
 /** The smallest move of the world's lever that makes the goal about 85% likely. */
-export async function findLever(world, params, pause = async () => true) {
+export async function findLever(world, params, pause = async () => true, text = LEVER) {
   if (!world.lever) return ''
   const { param, direction, say } = world.lever
   const q = world.params.find((x) => x.id === param)
@@ -125,12 +144,12 @@ export async function findLever(world, params, pause = async () => true) {
     return summarise(world, p, simulateMany(world, p, 1000)).chance >= 0.85
   }
   if (await good(0)) return ''
-  if (most < 1 || !(await good(most))) return `Changing "${q.label.toLowerCase()}" alone cannot make this goal 85% likely.`
+  if (most < 1 || !(await good(most))) return text.cannot.replace('{label}', () => q.label.toLocaleLowerCase(world.lang))
   let [no, yes] = [0, most]
   while (yes - no > 1) {
     const mid = (no + yes) >> 1
     if (await good(mid)) yes = mid
     else no = mid
   }
-  return `To make the goal about 85% likely, ${say(value(yes), params)}.`
+  return text.reach.replace('{change}', () => say(value(yes), params))
 }

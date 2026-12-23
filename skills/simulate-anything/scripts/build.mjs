@@ -6,27 +6,42 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { readSettings, report } from './report.mjs'
+import { localise } from '../runtime/sim.js'
+import { readSettings, report, pageWords } from './report.mjs'
 
 const home = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const text = (path) => readFileSync(resolve(home, path), 'utf8')
 const html = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
-export async function build(file, preset = {}) {
-  const source = readFileSync(file, 'utf8')
+/** Languages a world has been translated into: the files next to it named hi.js, es.js and so on. */
+export const languages = (file) => readdirSync(dirname(resolve(file))).filter((f) => /^[a-z]{2,3}\.js$/.test(f)).map((f) => f.slice(0, -3)).sort()
+export async function loadWorld(file, lang) {
   const world = (await import(pathToFileURL(resolve(file)))).default
+  if (!lang || lang === (world.lang ?? 'en')) return world
+  if (!languages(file).includes(lang)) throw new Error(`${world.id} is not available in "${lang}". It has: ${['en', ...languages(file)].join(', ')}`)
+  return localise(world, (await import(pathToFileURL(resolve(dirname(file), `${lang}.js`)))).default)
+}
+
+export async function build(file, preset = {}, { lang, pages = [] } = {}) {
+  const source = readFileSync(file, 'utf8')
+  const world = await loadWorld(file, lang)
+  const words = pageWords(world.lang)
+  const translated = lang && lang !== 'en' ? readFileSync(resolve(dirname(file), `${lang}.js`), 'utf8') : ''
+  const inline = (code) => `(() => {\n${code.replace(/^export default /m, 'return ')}\n})()`
   if (/^\s*import\s/m.test(source)) throw new Error(`${file}: a world must not import anything`)
   if ((source.match(/^export default /gm) ?? []).length !== 1) throw new Error(`${file}: use exactly one "export default"`)
   const chosen = readSettings(world, preset)
   const script = [
     '"use strict"',
     text('runtime/sim.js').replace(/^export /gm, ''),
-    `const WORLD = (() => {\n${source.replace(/^export default /m, 'return ')}\n})()`,
+    translated ? `const WORLD = localise(${inline(source)}, ${inline(translated)})` : `const WORLD = ${inline(source)}`,
+    `const SAY = ${JSON.stringify(words)}`,
+    `const PAGES = ${JSON.stringify(pages)}`,
     `const PRESET = ${JSON.stringify(chosen)}`,
     text('runtime/app.js'),
   ].join('\n').replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--')
   return `<!doctype html>
-<html lang="en">
+<html lang="${html(world.lang ?? 'en')}" dir="${words.dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -75,11 +90,17 @@ export async function loadWorlds() {
   return Promise.all(ids.map(async (id) => ({ file: resolve(dir, id, 'world.js'), world: (await import(pathToFileURL(resolve(dir, id, 'world.js')))).default })))
 }
 
+// The most asked question of each group goes first in the gallery.
+const rank = (x) => ({ savings: 2, 'ship-date': 1 })[x.world.id] ?? 0
+/** Every language version of a bundled world on the website, English first. */
+export const pagesOf = ({ file, world }) => ['en', ...languages(file)].map((lang) => ({ lang, name: pageWords(lang).name, href: `${world.id}${lang === 'en' ? '' : `.${lang}`}.html` }))
+
 export function openInBrowser(path) {
   const [cmd, ...rest] = process.platform === 'darwin' ? ['open'] : process.platform === 'win32' ? ['cmd', '/c', 'start', ''] : ['xdg-open']
   spawn(cmd, [...rest, resolve(path)], { detached: true, stdio: 'ignore' }).on('error', () => console.error('Could not open a browser. Open the file yourself.')).unref()
 }
 
+const card = ({ world: w, also }) => `<div><a class="panel" href="${html(w.id)}.html">${existsSync(resolve('docs', `${w.id}.png`)) ? `<img src="${html(w.id)}.png" alt="" width="640" height="290">` : ''}<span class="soft">${html(w.domain)}</span><strong>${html(w.title)}</strong><span>${html(w.pitch)}</span><span>Play</span></a>${also.length ? `<p class="also">${also.map((x) => `<a href="${x.href}" lang="${x.lang}" hreflang="${x.lang}">${x.name}</a>`).join('')}</p>` : ''}</div>`
 export const gallery = (worlds) => `<!doctype html>
 <html lang="en">
 <head>
@@ -94,16 +115,18 @@ export const gallery = (worlds) => `<!doctype html>
 <style>
 ${text('runtime/app.css')}
 .lead{font-size:19px;max-width:38em;margin:10px 0 28px}
-.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
 .worlds img{width:calc(100% + 32px);height:auto;margin:-16px -16px 6px;border-radius:15px 15px 0 0;display:block}
 .worlds a{display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none;min-height:190px}
 .real{display:grid;gap:6px;color:inherit;text-decoration:none;background:var(--ink);color:var(--page);padding:24px;margin-bottom:28px}.real strong{font-size:28px;line-height:1.1;letter-spacing:-.02em}.go{font-weight:700;margin-top:8px}
 .worlds a:hover{border-color:var(--ink)}
 .worlds strong{font-size:23px;line-height:1.15;letter-spacing:-.01em}
-.worlds span:last-child{margin-top:auto;font-weight:700;color:var(--main)}
+.worlds span:last-child{margin-top:auto;font-weight:700;color:var(--link)}
+.worlds .also{margin:6px 16px 0;font-size:14px}.worlds .also a{display:inline;color:var(--link);margin-inline-end:12px;text-decoration:underline}
+h2.part{font-size:22px;margin:32px 0 12px}
 pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px}
 .more{margin-top:32px}
-.more a{color:var(--main)}
+.more a{color:var(--link)}
 </style>
 </head>
 <body>
@@ -111,9 +134,13 @@ pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;f
 <h1>Ask a what-if question.<br>Play with the answer.</h1>
 <p class="lead">Each of these runs a plan 1,000 times and shows how it could go.</p>
 <a class="panel real" href="start.html"><strong>When will your project ship?</strong><span>Paste a GitHub repository or drop in a Jira or Linear export. Get a date from your own history, in seconds.</span><span class="go">Use my data</span></a>
-<h2>Or play with an example</h2>
+<h2 class="part">Everyday life</h2>
 <div class="worlds">
-${worlds.map((w) => `<a class="panel" href="${html(w.id)}.html">${existsSync(resolve('docs', `${w.id}.png`)) ? `<img src="${html(w.id)}.png" alt="" width="640" height="290">` : ''}<span class="soft">${html(w.domain)}</span><strong>${html(w.title)}</strong><span>${html(w.pitch)}</span><span>Play</span></a>`).join('\n')}
+${worlds.filter((x) => x.world.domain === 'Everyday life').map(card).join('\n')}
+</div>
+<h2 class="part">At work</h2>
+<div class="worlds">
+${worlds.filter((x) => x.world.domain !== 'Everyday life').map(card).join('\n')}
 </div>
 <section class="more">
 <h2>Make your own from your AI chat</h2>
@@ -131,11 +158,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
   let out
   let file
   let open = false
+  let lang
   try {
     while (args.length) {
       const a = args.shift()
       if (a === '-o') out = args.shift()
       else if (a === '--open') open = true
+      else if (a === '--lang') lang = args.shift()
       else if (a === '--set') { const [k, ...v] = (args.shift() ?? '').split('='); preset[k] = v.join('=') }
       else if (a.startsWith('-')) throw new Error(`unknown option ${a}`)
       else file = a
@@ -143,18 +172,21 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
     if (!file && (out || open || Object.keys(preset).length)) throw new Error('name the world.js file to build')
     if (file) {
       const to = out ?? 'simulation.html'
-      const page = await build(file, preset)
+      const page = await build(file, preset, { lang })
       mkdirSync(dirname(resolve(to)), { recursive: true })
       writeFileSync(to, page)
-      const world = (await import(pathToFileURL(resolve(file)))).default
+      const world = await loadWorld(file, lang)
       console.log(`${resolve(to)}\n\n${(await report(world, readSettings(world, preset))).text}`)
       if (open) openInBrowser(to)
     } else {
       mkdirSync('docs', { recursive: true })
       const worlds = await loadWorlds()
-      for (const { file: from, world } of worlds) writeFileSync(resolve('docs', `${world.id}.html`), await build(from))
+      for (const w of worlds) {
+        w.pages = pagesOf(w)
+        for (const { lang: x, href } of w.pages) writeFileSync(resolve('docs', href), await build(w.file, {}, { lang: x, pages: w.pages }))
+      }
       writeFileSync(resolve('docs', 'start.html'), startPage())
-      writeFileSync(resolve('docs', 'index.html'), gallery(worlds.map((w) => w.world).sort((x, y) => (y.id === 'ship-date') - (x.id === 'ship-date'))))
+      writeFileSync(resolve('docs', 'index.html'), gallery(worlds.map((w) => ({ world: w.world, also: w.pages.slice(1) })).sort((x, y) => rank(y) - rank(x))))
       console.log(`Built ${worlds.length} worlds into docs/`)
     }
   } catch (e) {

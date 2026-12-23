@@ -1,6 +1,6 @@
 ---
 name: simulate-anything
-description: Turn a decision or what-if question into a playable simulation in one HTML file, with sliders, a range of outcomes and visible assumptions. Use when someone asks when a project will ship, how many people a queue or launch needs, whether all teams will be ready, what an AI feature will cost, whether to change a signup flow or price, or says "simulate", "what if", "how likely" or "model this".
+description: Turn a decision or what-if question into a playable simulation in one HTML file, with sliders, a range of outcomes and visible assumptions. Use when someone asks when a project will ship, how many people a queue or launch needs, whether all teams will be ready, what an AI feature will cost, whether to change a signup flow or price, whether savings will last through a job search, how many guests to invite, why a waiting room is full, or says "simulate", "what if", "how likely" or "model this".
 license: MIT
 ---
 
@@ -32,6 +32,13 @@ confirmed. The page marks the rest "Example number. Please check."
 | Will an AI feature eat our margin? | `ai-cost` |
 | What if we cut or add signup steps? | `signup-funnel` |
 | How many people do we need? Will the live chat or phone queue hold? | `support-launch` |
+| Will my savings last until I find work? | `savings` |
+| How many people should I invite? | `invites` |
+| Why are people waiting so long? How far apart should bookings be? | `waiting-room` |
+
+**Answer in the user's language.** If they do not write in English, add `--lang es`
+or `--lang hi` when the world has it. Otherwise copy the world and write its words
+in their language, as [references/worlds.md](references/worlds.md) explains.
 
 **Use real history when there is any.** It beats asking for numbers:
 
@@ -97,6 +104,9 @@ plain sentences:
 
 Say "in this model", not "you will". If the user has no real data for the input
 that matters most, say that finding it out beats running more simulations.
+
+Someone asking about `savings` may be under strain. Be kind and practical, and
+say plainly what would help most.
 
 Do not use this for medical, legal, safety or investment decisions about a
 specific person. Offer a teaching example instead.

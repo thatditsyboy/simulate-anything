@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+- **Three simulations for everyday life:** will my savings last until I find work, how many people should I invite, and why is the waiting room always full.
+- **Six languages for the page:** English, Spanish, Hindi, Portuguese, French and Arabic, including right to left. The everyday simulations are also in Spanish and Hindi. Use `--lang`.
+- **Better with a screen reader or keyboard:** the answer is read out when it changes, and the time slider describes the animation in words.
+- "About 7 in 10 runs" next to each percentage.
+- On a phone, the answer stays in view while you change the numbers.
+- Money can be typed in any currency, and lists accept Hindi, Arabic and other digits.
+
 ## 0.5.0
 
 - **Leave out unusual weeks.** Press a week on the chart, or use `--skip-week`.

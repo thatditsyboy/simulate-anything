@@ -18,6 +18,17 @@ The best contribution is a new world.
 
 There are no dependencies to install.
 
+## Translate one
+
+Speak another language well? You do not need to know the model.
+
+- **A simulation:** copy `worlds/savings/es.js` to a file named after your
+  language, such as `fr.js`, next to the `world.js` you want to translate.
+- **The page around it:** copy `runtime/lang/en.json`. Keep the words in `{braces}`.
+
+`npm run check` tells you what is missing. A translation can change words and
+never numbers. Fixing one clumsy sentence is a welcome pull request too.
+
 ## What gets merged
 
 - The title is a question a real person asks at work or in life.

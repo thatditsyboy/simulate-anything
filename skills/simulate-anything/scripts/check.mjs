@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Rng, defaults, runOne, simulateMany, summarise, verdictOf } from '../runtime/sim.js'
+import { Rng, defaults, localise, runOne, simulateMany, summarise, verdictOf } from '../runtime/sim.js'
+
+const isNumber = (p) => !p.type || p.type === 'amount'
 
 const root = new URL('../worlds/', import.meta.url)
 
@@ -25,7 +27,7 @@ export async function checkWorld(target) {
   need(world.missing?.length >= 2, 'list at least two things the model leaves out')
   need(world.checks?.length >= 1, 'add at least one check with a known answer')
   need(world.params.some((p) => p.id === world.goal), 'goal must name a param')
-  for (const p of world.params) if (!p.type) need(p.value >= p.min && p.value <= p.max, `${p.id}: default is outside its range`)
+  for (const p of world.params) if (isNumber(p)) need(p.value >= p.min && p.value <= p.max, `${p.id}: default is outside its range`)
 
   const params = defaults(world)
   // Processor time, so a busy computer does not fail a fast world.
@@ -51,7 +53,7 @@ export async function checkWorld(target) {
   }
   // The ends of every slider must not crash or hang.
   for (const p of world.params) {
-    if (p.type) continue
+    if (!isNumber(p)) continue
     for (const value of [p.min, p.max]) {
       const r = runOne(world, { ...params, [p.id]: value }, 0, true)
       need(Number.isFinite(r.outcome), `${p.id}=${value} gives ${r.outcome}`)
@@ -60,7 +62,7 @@ export async function checkWorld(target) {
   // Random corners: several sliders at their ends together.
   const rng = new Rng(99)
   for (let k = 0; k < 40; k++) {
-    const mix = Object.fromEntries(world.params.map((p) => [p.id, p.type ? p.value : k === 0 ? p.min : k === 1 ? p.max : rng.pick([p.min, p.value, p.max])]))
+    const mix = Object.fromEntries(world.params.map((p) => [p.id, !isNumber(p) ? p.value : k === 0 ? p.min : k === 1 ? p.max : rng.pick([p.min, p.value, p.max])]))
     const r = runOne(world, mix, k)
     need(Number.isFinite(r.outcome), `outcome is ${r.outcome} with ${JSON.stringify(mix)}`)
   }
@@ -76,6 +78,29 @@ export async function checkWorld(target) {
     try { blind = c.measure({}) } catch { /* it reads the run, good */ }
     need(blind !== got, `measure ignores the run: ${c.name}`)
     need(Math.abs(got - c.expected) <= c.tolerance, `known answer missed: ${c.name}. Got ${got.toFixed(2)}`)
+  }
+  // Translations must cover every word and may not touch the model.
+  for (const name of readdirSync(dirname(file)).filter((f) => /^[a-z]{2,3}\.js$/.test(f))) {
+    const say = (ok, message) => need(ok, `${name}: ${message}`)
+    const text = (await import(pathToFileURL(resolve(dirname(file), name)))).default
+    say(text.lang === name.slice(0, -3), 'lang must match the file name')
+    const allowed = ['lang', 'title', 'pitch', 'domain', 'lever', 'baseline', 'outcome', 'params', 'stations', 'clock', 'assumptions', 'missing', 'verdict', 'checks']
+    for (const key of Object.keys(text)) say(allowed.includes(key), `may not change ${key}`)
+    for (const key of ['title', 'pitch', 'domain']) say(typeof text[key] === 'string' && text[key], `missing ${key}`)
+    for (const key of ['assumptions', 'missing', 'checks']) say(text[key]?.length === world[key].length, `${key} needs ${world[key].length} lines`)
+    const only = (from, to, keys, where) => {
+      for (const key of keys) if (from?.[key]) say(to?.[key], `missing ${where} ${key}`)
+      for (const key of Object.keys(to ?? {})) say(keys.includes(key), `may not change ${where} ${key}`)
+    }
+    only(world.outcome, text.outcome, ['label', 'unit'], 'outcome')
+    only(world.lever, text.lever, ['say'], 'lever')
+    only(world.baseline, text.baseline, ['label'], 'baseline')
+    for (const p of world.params) only(p, text.params?.[p.id], ['label', 'unit', 'help', 'of'], p.id)
+    for (const x of world.stations) say(text.stations?.[x.id], `missing station ${x.id}`)
+    if (problems.length) continue
+    const there = localise(world, text)
+    for (const chance of [0, 0.5, 1]) say(!/undefined|NaN/.test(verdictOf(there, { ...s, chance }, params)) && verdictOf(there, { ...s, chance }, params), 'verdict must return text')
+    if (world.lever) say(!/undefined|NaN/.test(there.lever.say(1, params)), 'lever.say must return text')
   }
   return { id, problems, ms, summary: s, results }
 }

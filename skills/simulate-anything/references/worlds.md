@@ -7,7 +7,7 @@ imports. Copy the closest existing one and change it.
 |---|---|
 | `id`, `title`, `pitch`, `domain`, `author` | `id` matches the folder. `title` is the question a person would ask |
 | `piece` | `person` or `card`: how things are drawn |
-| `params` | Sliders: `id, label, min, max, step, value, unit, help`. `type: 'date'` for a start date. Or `type: 'list'` for past data, with `of` naming what is counted, such as `'weeks'` |
+| `params` | Sliders: `id, label, min, max, step, value, unit, help`. `type: 'amount'` for money: a box instead of a slider. `type: 'date'` for a start date. Or `type: 'list'` for past data, with `of` naming what is counted, such as `'weeks'` |
 | `goal` | The `id` of the param that holds the goal |
 | `lever` | Optional. `{ param, direction: 1 or -1, say(value, p) }`: the page finds how far that slider must move for an 85% chance |
 | `baseline` | Optional. `{ label, params }`: a plan to compare against from the start, such as doing nothing |
@@ -39,6 +39,16 @@ Rules that keep it honest:
 `rng` has `next, chance(p), pick(list), normal(mean, sd), exponential(mean),
 binomial(n, p), poisson(mean), gamma(shape), rate(p, n)` and `fork()`. Use
 `rate(p, n)` for a rate the user measured on `n` people: it keeps the doubt.
+
+## Languages
+
+Set `lang` (such as `lang: 'hi'`) when you write a world in another language. The
+page then uses that language for its own words, dates and direction. It has `en`,
+`es`, `hi`, `pt`, `fr` and `ar`, and falls back to English for others.
+
+To translate a finished world, add a file such as `es.js` next to `world.js` that
+holds only words. `worlds/savings/es.js` shows the format. The checker reports
+anything missing.
 
 ## Choosing a model
 

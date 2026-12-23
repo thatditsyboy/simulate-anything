@@ -1,0 +1,22 @@
+{
+  "name": "English", "locale": "en-US", "dir": "ltr", "language": "Language",
+  "pause": "Pause", "play": "Play", "replay": "Replay", "time": "Time", "which": "Which run to watch",
+  "unlucky": "Bad luck", "typical": "Typical", "lucky": "Good luck",
+  "exact": "{label}, exact", "values": "values", "notSet": "not set",
+  "example": "Example number. Please check.", "examples": "These are example numbers. Change them to yours.",
+  "useList": "Use numbers like 5, 3, 6.", "useRange": "Use a number from {min} to {max}.", "stillOld": "The results still show the last good value.",
+  "pin": "Pin to compare", "unpin": "Unpin", "pinnedPlan": "Pinned plan", "pinned": "Pinned",
+  "copied": "Copied", "copyFailed": "Copy failed", "copySummary": "Copy summary", "copyLink": "Copy link", "saveCopy": "Save a copy",
+  "chanceLine": "Chance of hitting the goal ({goal}): {chance}. In 8 of 10 runs: {from} to {to}.",
+  "compare": "{label}: {chance} chance, typically {value}.", "now": "Now: {chance}, typically {value}.",
+  "inputs": "Inputs: {list}", "exampleMark": " (example, not checked)", "leftOut": "Left out: {list}", "notPromise": "Model, not a promise. {n} simulated runs.",
+  "failed": "FAILED:", "checked": "Expected {a}, got {b}.", "checkModel": "Check this model", "runChecks": "Run the checks here",
+  "showNumbers": "Show the numbers", "across": "{label}, across {n} runs", "change": "Change the plan", "assumes": "This assumes", "leaves": "This leaves out",
+  "heroNote": "chance of hitting the goal. {label}: {goal}", "inTen": "About {n} in 10 runs.", "underOne": "Fewer than 1 in 10 runs.", "overNine": "More than 9 in 10 runs.",
+  "over": "over {x}", "under": "under {x}", "moreThan": "more than {x}", "range": "{a} to {b}", "orMore": "{x} or more", "orLess": "{x} or less",
+  "chartLabel": "{label}: {chance} of runs hit the goal, and 8 of 10 fall between {from} and {to}",
+  "goalAt": "Goal {x}", "tip": "{range}: {share} of runs", "tipPinned": ", pinned {share}", "hits": "Hits the goal", "misses": "Misses", "share": "Share of runs",
+  "goalHit": "Goal hit", "goalMissed": "Goal missed", "eachItem": "1 card is about {n} items", "eachPerson": "1 figure is about {n} people",
+  "run": "{luck}. {label}: {value}. At the end: {places}.",
+  "cannot": "Changing \"{label}\" alone cannot make this goal 85% likely.", "reach": "To make the goal about 85% likely, {change}."
+}

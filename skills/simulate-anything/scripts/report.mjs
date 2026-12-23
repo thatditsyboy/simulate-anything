@@ -1,5 +1,11 @@
 // The words and numbers an agent reports, for any world and settings.
+import { existsSync, readFileSync } from 'node:fs'
 import { defaults, findLever, parseSetting, simulateMany, summarise, verdictOf } from '../runtime/sim.js'
+
+const folder = new URL('../runtime/lang/', import.meta.url)
+const phrases = (lang) => JSON.parse(readFileSync(new URL(`${lang}.json`, folder), 'utf8'))
+/** The page's own words. A language nobody has translated yet falls back to English. */
+export const pageWords = (lang = 'en') => ({ ...phrases('en'), ...(/^[a-z]{2,3}$/.test(lang) && existsSync(new URL(`${lang}.json`, folder)) && phrases(lang)) })
 
 /** Turns raw settings into usable ones, or explains what is wrong with them. */
 export function readSettings(world, raw) {
@@ -20,13 +26,13 @@ export async function report(world, chosen) {
   const say = (x) => (x > (world.outcome.cap ?? Infinity) ? `more than ${world.outcome.cap}` : +x.toFixed(world.outcome.digits ?? 0))
   const pct = (x) => `${Math.round(100 * x)}%`
   const snap = (p, v) => +(p.min + Math.round((Math.min(p.max, Math.max(p.min, v)) - p.min) / p.step) * p.step).toFixed(6)
-  const moves = world.params.filter((p) => !p.type && p.id !== world.goal).map((p) => {
+  const moves = world.params.filter((p) => (!p.type || p.type === 'amount') && p.id !== world.goal).map((p) => {
     const at = [0.8, 1.2].map((k) => run({ ...params, [p.id]: snap(p, params[p.id] * k) }, 400).chance)
     return { label: p.label, lower: at[0], higher: at[1] }
   }).sort((a, b) => Math.abs(b.lower - b.higher) - Math.abs(a.lower - a.higher)).slice(0, 3)
   const guesses = world.params.filter((p) => !(p.id in chosen) && p.type !== 'date')
   const lines = [
-    `${verdictOf(world, s, params)} ${await findLever(world, params)}`.trimEnd(),
+    `${verdictOf(world, s, params)} ${await findLever(world, params, undefined, pageWords(world.lang))}`.trimEnd(),
     `Chance of the goal: ${pct(s.chance)}. ${world.outcome.label}: ${say(s.p10)} to ${say(s.p90)} in 8 of 10 runs, typically ${say(s.p50)}.`,
     'Matters most (chance if 20% lower / 20% higher):',
     ...moves.map((m) => `  ${m.label}: ${pct(m.lower)} / ${pct(m.higher)}`),

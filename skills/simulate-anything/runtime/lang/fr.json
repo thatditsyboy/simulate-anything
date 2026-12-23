@@ -1,0 +1,22 @@
+{
+  "name": "Français", "locale": "fr", "dir": "ltr", "language": "Langue",
+  "pause": "Pause", "play": "Lecture", "replay": "Revoir", "time": "Temps", "which": "Quelle simulation regarder",
+  "unlucky": "Malchance", "typical": "Cas typique", "lucky": "Chance",
+  "exact": "{label}, valeur exacte", "values": "valeurs", "notSet": "non défini",
+  "example": "Chiffre d’exemple. À vérifier.", "examples": "Ces chiffres sont des exemples. Remplacez-les par les vôtres.",
+  "useList": "Utilisez des nombres comme 5, 3, 6.", "useRange": "Utilisez un nombre entre {min} et {max}.", "stillOld": "Les résultats utilisent encore la dernière valeur correcte.",
+  "pin": "Épingler pour comparer", "unpin": "Ne plus comparer", "pinnedPlan": "Plan épinglé", "pinned": "Épinglé",
+  "copied": "Copié", "copyFailed": "Échec de la copie", "copySummary": "Copier le résumé", "copyLink": "Copier le lien", "saveCopy": "Enregistrer une copie",
+  "chanceLine": "Probabilité d’atteindre l’objectif ({goal}) : {chance}. Dans 8 simulations sur 10 : de {from} à {to}.",
+  "compare": "{label} : probabilité de {chance}, en général {value}.", "now": "Maintenant : {chance}, en général {value}.",
+  "inputs": "Données : {list}", "exampleMark": " (exemple, non vérifié)", "leftOut": "Non pris en compte : {list}", "notPromise": "Un modèle, pas une promesse. {n} simulations.",
+  "failed": "ÉCHEC :", "checked": "Attendu {a}, obtenu {b}.", "checkModel": "Vérifier ce modèle", "runChecks": "Lancer les vérifications ici",
+  "showNumbers": "Voir les chiffres", "across": "{label}, sur {n} simulations", "change": "Changer le plan", "assumes": "Ce modèle suppose", "leaves": "Ce modèle ignore",
+  "heroNote": "de chances d’atteindre l’objectif. {label} : {goal}", "inTen": "Environ {n} simulations sur 10.", "underOne": "Moins d’une simulation sur 10.", "overNine": "Plus de 9 simulations sur 10.",
+  "over": "plus de {x}", "under": "moins de {x}", "moreThan": "plus de {x}", "range": "de {a} à {b}", "orMore": "{x} ou plus", "orLess": "{x} ou moins",
+  "chartLabel": "{label} : {chance} des simulations atteignent l’objectif, et 8 sur 10 sont entre {from} et {to}",
+  "goalAt": "Objectif {x}", "tip": "{range} : {share} des simulations", "tipPinned": ", épinglé {share}", "hits": "Objectif atteint", "misses": "Objectif manqué", "share": "Part des simulations",
+  "goalHit": "Objectif atteint", "goalMissed": "Objectif manqué", "eachItem": "1 carte vaut environ {n} éléments", "eachPerson": "1 figurine vaut environ {n} personnes",
+  "run": "{luck}. {label} : {value}. À la fin : {places}.",
+  "cannot": "Changer seulement « {label} » ne suffit pas pour rendre l’objectif probable à 85 %.", "reach": "Pour rendre l’objectif probable à environ 85 %, {change}."
+}

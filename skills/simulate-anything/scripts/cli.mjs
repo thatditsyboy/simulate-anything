@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parseRepo, planFromCsv, planFromGithub } from '../runtime/import.js'
-import { build, loadWorlds, openInBrowser } from './build.mjs'
+import { build, loadWorld, loadWorlds, openInBrowser } from './build.mjs'
 import { readSettings, report } from './report.mjs'
 
 const HELP = `simulate-anything: ask a what-if question, play with the answer
@@ -20,6 +20,7 @@ const HELP = `simulate-anything: ask a what-if question, play with the answer
   simulate-anything mcp                           start the server for AI chat apps
 
   --set name=value   a number you know (repeat it)
+  --lang hi          words in another language, when the world has them
   -o, --out FILE     where to save the page
   --no-open          do not open the browser
   --json             print the numbers as JSON
@@ -27,7 +28,7 @@ const HELP = `simulate-anything: ask a what-if question, play with the answer
 Private repositories: set GITHUB_TOKEN.`
 
 async function main() {
-  const { values, positionals: [command, subject] } = parseArgs({ allowPositionals: true, options: { set: { type: 'string', multiple: true, default: [] }, out: { type: 'string', short: 'o' }, 'no-open': { type: 'boolean' }, json: { type: 'boolean' }, milestone: { type: 'string' }, type: { type: 'string', multiple: true }, 'skip-week': { type: 'string', multiple: true, default: [] }, help: { type: 'boolean', short: 'h' } } })
+  const { values, positionals: [command, subject] } = parseArgs({ allowPositionals: true, options: { set: { type: 'string', multiple: true, default: [] }, out: { type: 'string', short: 'o' }, 'no-open': { type: 'boolean' }, json: { type: 'boolean' }, milestone: { type: 'string' }, lang: { type: 'string' }, type: { type: 'string', multiple: true }, 'skip-week': { type: 'string', multiple: true, default: [] }, help: { type: 'boolean', short: 'h' } } })
   if (values.help || !command) return console.log(HELP)
   if (command === 'mcp') return (await import('./mcp.mjs')).serve()
   const worlds = await loadWorlds()
@@ -55,9 +56,9 @@ async function main() {
   const found = worlds.find((w) => w.world.id === id)
   if (!found) throw new Error(`there is no "${id}". Try: simulate-anything list`)
   const chosen = readSettings(found.world, settings)
-  const { text, data } = await report(found.world, chosen)
+  const { text, data } = await report(await loadWorld(found.file, values.lang), chosen)
   const out = resolve(values.out ?? `${id}.html`)
-  writeFileSync(out, await build(found.file, chosen))
+  writeFileSync(out, await build(found.file, chosen, { lang: values.lang }))
   console.log(values.json ? JSON.stringify({ ...data, notes, page: out }, null, 2) : [...notes, text, `\nPage: ${out}`].join('\n'))
   if (!values['no-open'] && process.stdout.isTTY) openInBrowser(out)
 }

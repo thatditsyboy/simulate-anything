@@ -1,0 +1,22 @@
+{
+  "name": "Português", "locale": "pt-BR", "dir": "ltr", "language": "Idioma",
+  "pause": "Pausar", "play": "Ver", "replay": "Ver de novo", "time": "Tempo", "which": "Qual simulação ver",
+  "unlucky": "Azar", "typical": "O normal", "lucky": "Sorte",
+  "exact": "{label}, valor exato", "values": "valores", "notSet": "não definido",
+  "example": "Número de exemplo. Confira.", "examples": "Estes números são um exemplo. Troque pelos seus.",
+  "useList": "Use números como 5, 3, 6.", "useRange": "Use um número de {min} a {max}.", "stillOld": "Os resultados ainda usam o último valor válido.",
+  "pin": "Fixar para comparar", "unpin": "Parar de comparar", "pinnedPlan": "Plano fixado", "pinned": "Fixado",
+  "copied": "Copiado", "copyFailed": "Não foi possível copiar", "copySummary": "Copiar resumo", "copyLink": "Copiar link", "saveCopy": "Salvar uma cópia",
+  "chanceLine": "Chance de atingir a meta ({goal}): {chance}. Em 8 de cada 10 simulações: de {from} a {to}.",
+  "compare": "{label}: chance de {chance}, normalmente {value}.", "now": "Agora: {chance}, normalmente {value}.",
+  "inputs": "Dados: {list}", "exampleMark": " (exemplo, não conferido)", "leftOut": "Não inclui: {list}", "notPromise": "É um modelo, não uma promessa. {n} simulações.",
+  "failed": "FALHOU:", "checked": "Esperado {a}, saiu {b}.", "checkModel": "Confira este modelo", "runChecks": "Fazer as conferências aqui",
+  "showNumbers": "Ver os números", "across": "{label}, em {n} simulações", "change": "Mude o plano", "assumes": "Isto supõe", "leaves": "Isto não inclui",
+  "heroNote": "de chance de atingir a meta. {label}: {goal}", "inTen": "Cerca de {n} em cada 10 simulações.", "underOne": "Menos de 1 em cada 10 simulações.", "overNine": "Mais de 9 em cada 10 simulações.",
+  "over": "mais de {x}", "under": "menos de {x}", "moreThan": "mais de {x}", "range": "de {a} a {b}", "orMore": "{x} ou mais", "orLess": "{x} ou menos",
+  "chartLabel": "{label}: {chance} das simulações atingem a meta, e 8 em cada 10 ficam entre {from} e {to}",
+  "goalAt": "Meta {x}", "tip": "{range}: {share} das simulações", "tipPinned": ", fixado {share}", "hits": "Atinge a meta", "misses": "Não atinge", "share": "Parte das simulações",
+  "goalHit": "Meta atingida", "goalMissed": "Meta não atingida", "eachItem": "1 cartão são cerca de {n} itens", "eachPerson": "1 figura são cerca de {n} pessoas",
+  "run": "{luck}. {label}: {value}. No fim: {places}.",
+  "cannot": "Mudar só \"{label}\" não basta para a meta ter 85% de chance.", "reach": "Para a meta ter cerca de 85% de chance, {change}."
+}
