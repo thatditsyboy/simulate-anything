@@ -8,8 +8,8 @@ we can test against.
 
 | | Question | Who it helps | Known answer to test against | |
 |---|---|---|---|---|
-| 1 | When should I leave to arrive on time? | Anyone with a train, an exam or a shift | Sum of normal delays | |
-| 2 | How much stock should I keep? | Small shops, clinics, food banks | Newsvendor formula | |
+| 1 | When should I leave to arrive on time? | Anyone with a train, an exam or a shift | Sum of normal delays | [#9](https://github.com/thatditsyboy/simulate-anything/issues/9) |
+| 2 | How much stock should I keep? | Small shops, clinics, food banks | Poisson demand table | [#10](https://github.com/thatditsyboy/simulate-anything/issues/10) |
 | 3 | Can I cover rent in a bad month? | Freelancers, drivers, seasonal workers | Gambler's ruin | |
 | 4 | Should we open a second counter? | Shops, banks, public offices | Erlang C | [#4](https://github.com/thatditsyboy/simulate-anything/issues/4) |
 | 5 | Will the email backlog ever clear? | Support teams, public services | Queue balance | [#3](https://github.com/thatditsyboy/simulate-anything/issues/3) |
@@ -18,7 +18,7 @@ we can test against.
 
 ## For everyone
 
-- Fluent speakers to check the Hindi, Spanish, Portuguese, French and Arabic text.
+- Fluent speakers to check the Hindi, Spanish, Portuguese, French and Arabic text ([#8](https://github.com/thatditsyboy/simulate-anything/issues/8)).
 - The work simulations and the "use my data" page in more languages.
 - A pass by people who use screen readers every day.
 
