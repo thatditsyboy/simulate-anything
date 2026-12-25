@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build, languages, loadWorld, loadWorlds, pagesOf } from '../skills/simulate-anything/scripts/build.mjs'
+import { HOME } from '../skills/simulate-anything/scripts/home.mjs'
 import { checkWorld, worldIds } from '../skills/simulate-anything/scripts/check.mjs'
 import { Rng, defaults, findLever, parseSetting, quantile, runOne, simulateMany, summarise, verdictOf } from '../skills/simulate-anything/runtime/sim.js'
 
@@ -159,6 +160,29 @@ test('numbers typed on Hindi, Arabic and Persian keyboards are read', () => {
   assert.deepEqual(parseSetting(list, '५, ३, १०'), [5, 3, 10])
   assert.deepEqual(parseSetting(list, '٥، ٣، ١٠'), [5, 3, 10])
   assert.equal(parseSetting({ min: 0, max: 99, step: 1 }, '۴۲'), 42)
+})
+
+test('commas inside numbers do not split them when the numbers have gaps between them', () => {
+  const read = (s) => parseSetting({ type: 'list' }, s)
+  assert.deepEqual(read('2,600, 1,900, 800'), [2600, 1900, 800])
+  assert.deepEqual(read('2,600 1,900'), [2600, 1900])
+  assert.deepEqual(read('1,50,000, 90,000'), [150000, 90000])
+  assert.deepEqual(read('١٬٠٠٠'.replace('٬', '،') + ' ٢،٠٠٠'), [1000, 2000])
+  for (const s of ['4,6,3,7', '4, 6, 3, 7', '4 6 3 7', '4,6,3, 7', '4, 6, 3, 7, ']) assert.deepEqual(read(s), [4, 6, 3, 7])
+  assert.equal(read('2,600, abc'), null)
+})
+
+test('front pages are up to date and every link on them exists', async () => {
+  const docs = (f) => new URL(`../docs/${f}`, import.meta.url)
+  const worlds = (await loadWorlds()).map((w) => ({ ...w, pages: pagesOf(w) }))
+  for (const lang of Object.keys(HOME)) {
+    const page = readFileSync(docs(lang === 'en' ? 'index.html' : `index.${lang}.html`), 'utf8')
+    for (const w of worlds) {
+      const mine = w.pages.find((x) => x.lang === lang)
+      if (mine) assert.ok(page.includes(`href="${mine.href}"`), `${mine.href} is missing: npm run build`)
+    }
+    for (const [, to] of page.matchAll(/(?:href|src)="([^":]+)"/g)) assert.ok(existsSync(docs(to)), to)
+  }
 })
 
 test('the terminal answers in one language', () => {

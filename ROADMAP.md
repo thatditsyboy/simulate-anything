@@ -8,13 +8,10 @@ we can test against.
 
 | | Question | Who it helps | Known answer to test against | |
 |---|---|---|---|---|
-| 1 | When should I leave to arrive on time? | Anyone with a train, an exam or a shift | Sum of normal delays | [#9](https://github.com/thatditsyboy/simulate-anything/issues/9) |
-| 2 | How much stock should I keep? | Small shops, clinics, food banks | Poisson demand table | [#10](https://github.com/thatditsyboy/simulate-anything/issues/10) |
-| 3 | Can I cover rent in a bad month? | Freelancers, drivers, seasonal workers | Gambler's ruin | |
-| 4 | Should we open a second counter? | Shops, banks, public offices | Erlang C | [#4](https://github.com/thatditsyboy/simulate-anything/issues/4) |
-| 5 | Will the email backlog ever clear? | Support teams, public services | Queue balance | [#3](https://github.com/thatditsyboy/simulate-anything/issues/3) |
-| 6 | How long must this A/B test run? | Product and growth teams | Sample size formula | [#6](https://github.com/thatditsyboy/simulate-anything/issues/6) |
-| 7 | What if we start fewer things at once? | Any busy team | Little's law | [#2](https://github.com/thatditsyboy/simulate-anything/issues/2) |
+| 1 | Should we open a second counter? | Shops, banks, public offices | Erlang C | [#4](https://github.com/thatditsyboy/simulate-anything/issues/4) |
+| 2 | Will the email backlog ever clear? | Support teams, public services | Queue balance | [#3](https://github.com/thatditsyboy/simulate-anything/issues/3) |
+| 3 | How long must this A/B test run? | Product and growth teams | Sample size formula | [#6](https://github.com/thatditsyboy/simulate-anything/issues/6) |
+| 4 | What if we start fewer things at once? | Any busy team | Little's law | [#2](https://github.com/thatditsyboy/simulate-anything/issues/2) |
 
 ## For everyone
 

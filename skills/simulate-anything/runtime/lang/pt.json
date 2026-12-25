@@ -1,5 +1,5 @@
 {
-  "name": "Português", "locale": "pt-BR", "dir": "ltr", "language": "Idioma",
+  "name": "Português", "locale": "pt-BR", "dir": "ltr", "more": "Mais perguntas", "language": "Idioma",
   "pause": "Pausar", "play": "Ver", "replay": "Ver de novo", "time": "Tempo", "which": "Qual simulação ver",
   "unlucky": "Azar", "typical": "O normal", "lucky": "Sorte",
   "exact": "{label}, valor exato", "values": "valores", "notSet": "não definido",

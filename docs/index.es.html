@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulate Anything</title>
+<meta name="description" content="Pregunta «¿y si…?» y juega con la respuesta. Gratis y sin instalar nada.">
+<meta property="og:title" content="Simulate Anything">
+<meta property="og:description" content="Pregunta «¿y si…?» y juega con la respuesta. Gratis y sin instalar nada.">
+<meta property="og:image" content="https://thatditsyboy.github.io/simulate-anything/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://thatditsyboy.github.io/simulate-anything/index.html">
+<link rel="alternate" hreflang="es" href="https://thatditsyboy.github.io/simulate-anything/index.es.html">
+<link rel="alternate" hreflang="hi" href="https://thatditsyboy.github.io/simulate-anything/index.hi.html">
+<style>
+:root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--soft:#666;--line:#e7e7e7;--axis:#c2c2c2;--main:#257de0;--link:#1a63b8;--before:#f47230;--muted:#c2c2c2;--sky:#e4effb;--slab:#fff;--side:#b6d5f8;--good:#0aac23;--goodtext:#006c10}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--link:#6cb0f5;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}}
+:root[data-theme=dark]{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--link:#6cb0f5;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:20px 24px 40px}
+header{display:flex;gap:12px 24px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:15px;margin:0 0 10px}
+button{font:inherit;font-weight:600;min-height:44px;color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true],button.primary{background:var(--ink);color:var(--page);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.guess{color:var(--soft);font-size:13px;font-weight:600;margin:2px 0 0}.guess::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--before);margin-inline-end:6px}p.guess{margin-bottom:12px}[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stage{padding:0;overflow:hidden}
+canvas{display:block;width:100%;background:var(--sky)}
+.bar{padding:10px 14px;justify-content:space-between}
+.bar input{flex:1;min-width:110px}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;min-width:9em}
+.hero{font-size:clamp(44px,6vw,64px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.answer{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2fr);gap:24px;margin-top:16px}
+.verdict{font-size:17px;margin:10px 0 0}
+.soft{color:var(--soft);font-size:13px}
+.field{margin-bottom:12px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}.head>span{font-weight:700;white-space:nowrap}input[type=number]{font:inherit;font-weight:700;width:5.2em;text-align:end;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px 5px;margin-right:2px}
+.field output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--main)}
+input[type=text],input[type=date],.field>input[type=number],select{width:100%;font:inherit;padding:7px 10px;margin-top:4px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
+input[aria-invalid=true]{border-color:#dc3c3d}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:16px}
+ul{margin:0;padding-inline-start:18px}li{margin-bottom:6px}
+svg{direction:ltr;display:block;width:100%;height:auto}svg text{fill:var(--soft);font-size:12px}
+.key{display:inline-flex;align-items:center;gap:6px;margin-inline-end:14px}.key i{width:12px;height:12px;border-radius:3px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--page);padding:6px 10px;border-radius:8px;font-size:13px;opacity:0;z-index:2}
+table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}td,th{padding:3px 0;padding-inline-end:14px;text-align:start;font-size:13px}
+/* In a chat the answer comes first, and the page follows the width it is given. */
+.chat main{padding:12px 12px 16px}.chat h1{font-size:22px}.chat .left{display:flex;flex-direction:column;gap:12px}.chat .answer{order:-1;margin:0}.chat .notes{display:none}
+@media(max-width:900px){main{padding:16px 14px 32px}.grid,.answer,.notes{grid-template-columns:minmax(0,1fr)}}
+.start{max-width:760px}.start .panel{margin-bottom:16px}.start .lead{font-size:19px;margin:10px 0 24px}.start a{color:var(--link)}
+.start #repo{flex:1;min-width:200px;margin:0;min-height:44px}.start select{width:auto;max-width:100%;font:inherit;min-height:44px;padding:7px 10px;color:inherit;background:var(--page);border:1px solid var(--axis);border-radius:8px}
+#pick,#columns{margin-top:12px}.drop{display:block;border:2px dashed var(--axis);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;font-weight:600}.drop:hover,.drop:focus-within{border-color:var(--main)}.drop input{display:block;margin:12px auto 0;max-width:100%}
+.start a.button{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink);border:1px solid var(--axis);border-radius:10px;padding:6px 16px;text-decoration:none}.start a.button.primary{background:var(--ink);color:var(--page)}
+fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;margin-bottom:8px}#types label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:10px}
+#bars{display:flex;gap:4px;overflow-x:auto;align-items:end}#bars button{flex:1 0 44px;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;min-height:104px;padding:4px 2px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:12px}#bars i{width:22px;background:var(--main);border-radius:4px 4px 0 0}#bars button:hover{background:var(--line)}#bars [aria-pressed=false]{color:var(--soft);text-decoration:line-through}#bars [aria-pressed=false] i{background:var(--muted)}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tongues{gap:4px 14px;font-size:14px;margin-bottom:12px}.tongues a{color:var(--link);display:inline-flex;align-items:center;min-height:28px}.tongues a[aria-current]{color:var(--ink);font-weight:700;text-decoration:none}
+.field>input[type=number]{font-weight:700;text-align:start;min-height:40px}
+/* These scripts join letters or stack marks, so tight spacing breaks them. */
+:is(:lang(hi),:lang(ar)) :is(h1,.hero){letter-spacing:0;line-height:1.3}
+/* High contrast modes drop backgrounds, which is how a pressed button was shown. */
+@media(forced-colors:active){button[aria-pressed=true]{outline:3px solid Highlight}.key i,#bars i{forced-color-adjust:none}}
+#follow{display:none}
+@media(max-width:900px){#follow{display:block;position:fixed;inset:auto 12px 12px auto;background:var(--ink);color:var(--page);border-radius:14px;padding:6px 14px;font-size:14px;z-index:1;pointer-events:none}#follow strong{font-size:22px;margin-inline-end:6px}main{padding-bottom:72px}}
+
+.lead{font-size:19px;max-width:38em;margin:10px 0 28px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.worlds img{width:calc(100% + 32px);height:auto;margin:-16px -16px 6px;border-radius:15px 15px 0 0;display:block}
+.worlds a{display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none;min-height:190px}
+.real{display:grid;gap:6px;color:inherit;text-decoration:none;background:var(--ink);color:var(--page);padding:24px;margin-bottom:28px}.real strong{font-size:28px;line-height:1.1;letter-spacing:-.02em}.go{font-weight:700;margin-top:8px}
+.worlds a:hover{border-color:var(--ink)}
+.worlds strong{font-size:23px;line-height:1.15;letter-spacing:-.01em}
+.worlds span:last-child{margin-top:auto;font-weight:700;color:var(--link)}
+.worlds .also{margin:6px 16px 0;font-size:14px}.worlds .also a{display:inline;color:var(--link);margin-inline-end:12px;text-decoration:underline}
+h2.part{font-size:22px;margin:32px 0 12px}
+pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px}
+.tongues{margin-bottom:16px}
+.more{margin-top:32px}
+.more a{color:var(--link)}
+</style>
+</head>
+<body>
+<main>
+<nav class="row tongues" aria-label="Idioma"><a href="index.html" lang="en" hreflang="en">English</a><a href="index.es.html" lang="es" hreflang="es" aria-current="page">Español</a><a href="index.hi.html" lang="hi" hreflang="hi">हिन्दी</a></nav>
+<h1>Pregunta «¿y si…?».<br>Juega con la respuesta.</h1>
+<p class="lead">Cada una prueba un plan 1.000 veces y muestra cómo podría salir.</p>
+<h2 class="part">Vida diaria</h2>
+<div class="worlds">
+<div><a class="panel" href="savings.es.html"><img src="savings.es.png" alt="" width="640" height="290"><span class="soft">Vida diaria</span><strong>¿Me durarán los ahorros hasta encontrar trabajo?</strong><span>Compara tus ahorros con tu búsqueda de empleo, según las respuestas que ya has recibido.</span><span>Jugar</span></a></div>
+<div><a class="panel" href="bad-month.es.html"><img src="bad-month.es.png" alt="" width="640" height="290"><span class="soft">Vida diaria</span><strong>¿Podré pagar el alquiler si mis ingresos cambian cada mes?</strong><span>Para autónomos, conductores y trabajadores de temporada: qué colchón necesitas.</span><span>Jugar</span></a></div>
+<div><a class="panel" href="invites.es.html"><img src="invites.es.png" alt="" width="640" height="290"><span class="soft">Vida diaria</span><strong>¿A cuánta gente debo invitar?</strong><span>Para bodas, encuentros y eventos gratuitos: llena la sala sin quedarte sin sitio.</span><span>Jugar</span></a></div>
+<div><a class="panel" href="leave-by.es.html"><img src="leave-by.es.png" alt="" width="640" height="290"><span class="soft">Vida diaria</span><strong>¿A qué hora salgo para llegar a tiempo?</strong><span>Para un tren, un examen o un turno temprano: con cuánta antelación basta.</span><span>Jugar</span></a></div>
+<div><a class="panel" href="stock.es.html"><img src="stock.es.png" alt="" width="640" height="290"><span class="soft">Vida diaria</span><strong>¿Cuánta mercancía debo tener?</strong><span>Para tiendas pequeñas, clínicas y bancos de alimentos: cuándo pedir para no quedarte sin nada.</span><span>Jugar</span></a></div>
+<div><a class="panel" href="waiting-room.es.html"><img src="waiting-room.es.png" alt="" width="640" height="290"><span class="soft">Vida diaria</span><strong>¿Por qué la sala de espera está siempre llena?</strong><span>Para consultas, peluquerías y oficinas públicas: encuentra cada cuánto dar cita para que se espere poco.</span><span>Jugar</span></a></div>
+</div>
+<p class="more"><a href="index.html" hreflang="en">Más simulaciones, en inglés</a></p>
+<section class="more">
+<h2>Crea la tuya desde tu chat de IA</h2>
+<pre>npx skills add thatditsyboy/simulate-anything</pre>
+<p>Después pide: «¿Y si lanzamos dos semanas más tarde? Simúlalo». <a href="https://github.com/thatditsyboy/simulate-anything">Código y guía en GitHub, en inglés</a></p>
+</section>
+</main>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
-  "name": "العربية", "locale": "ar-u-nu-latn", "dir": "rtl", "language": "اللغة",
+  "name": "العربية", "locale": "ar-u-nu-latn", "dir": "rtl", "more": "أسئلة أخرى", "language": "اللغة",
   "pause": "إيقاف", "play": "تشغيل", "replay": "إعادة", "time": "الوقت", "which": "أي محاكاة تشاهد",
   "unlucky": "حظ سيئ", "typical": "المعتاد", "lucky": "حظ جيد",
   "exact": "{label}، القيمة الدقيقة", "values": "قيم", "notSet": "غير محدد",

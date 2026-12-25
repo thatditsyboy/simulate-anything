@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- **Three more simulations for everyday life,** in English, Spanish and Hindi: can I cover rent when my pay goes up and down, when should I leave to arrive on time, and how much stock should I keep.
+- **Front pages in Spanish and Hindi,** with pictures in the same language.
+- Every page on the website now links to the other questions.
+- Fixed: a list typed as "2,600, 1,900" was read as four numbers. It is now read as two.
+
 ## 0.6.0
 
 - **Three simulations for everyday life:** will my savings last until I find work, how many people should I invite, and why is the waiting room always full.

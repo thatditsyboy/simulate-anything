@@ -180,10 +180,17 @@ function localise(world, text) {
   }
 }
 
+/** "2,600, 1,900" is two numbers and "2,6,5" is three: with gaps between numbers, commas inside them group digits. */
+const splitList = (s) => {
+  const words = s.trim().split(/[,،、]?\s+/)
+  const grouped = words.some((x) => /[,،]/.test(x)) && words.length > 1 && words.every((x) => /^(\d{1,3}([,،]\d{2,3})*[,،]\d{3}|\d+)(\.\d+)?$/.test(x))
+  return grouped ? words.map((x) => x.replace(/[,،]/g, '')) : s.split(/[\s,،、]+/).filter(Boolean)
+}
+
 /** Reads a setting. Returns null when it is not usable, so callers can refuse it. */
 function parseSetting(p, raw) {
   if (p.type === 'list') {
-    const list = (Array.isArray(raw) ? raw : latin(String(raw)).split(/[\s,،、]+/).filter(Boolean)).map(Number)
+    const list = (Array.isArray(raw) ? raw : splitList(latin(String(raw)))).map(Number)
     return list.length && list.length <= 200 && list.every((x) => Number.isFinite(x) && x >= 0) && list.some((x) => x > 0) ? list : null
   }
   if (p.type === 'date') {
@@ -339,8 +346,9 @@ return {
 }
 
 })())
-const SAY = {"name":"Español","locale":"es","dir":"ltr","language":"Idioma","pause":"Pausa","play":"Ver","replay":"Repetir","time":"Tiempo","which":"Qué simulación ver","unlucky":"Mala suerte","typical":"Lo normal","lucky":"Buena suerte","exact":"{label}, valor exacto","values":"valores","notSet":"sin definir","example":"Número de ejemplo. Compruébalo.","examples":"Estos números son un ejemplo. Cámbialos por los tuyos.","useList":"Usa números como 5, 3, 6.","useRange":"Usa un número entre {min} y {max}.","stillOld":"Los resultados siguen usando el último valor válido.","pin":"Fijar para comparar","unpin":"Dejar de comparar","pinnedPlan":"Plan fijado","pinned":"Fijado","copied":"Copiado","copyFailed":"No se pudo copiar","copySummary":"Copiar resumen","copyLink":"Copiar enlace","saveCopy":"Guardar una copia","chanceLine":"Probabilidad de cumplir el objetivo ({goal}): {chance}. En 8 de cada 10 simulaciones: de {from} a {to}.","compare":"{label}: probabilidad del {chance}, normalmente {value}.","now":"Ahora: {chance}, normalmente {value}.","inputs":"Datos: {list}","exampleMark":" (ejemplo, sin comprobar)","leftOut":"No incluye: {list}","notPromise":"Es un modelo, no una promesa. {n} simulaciones.","failed":"FALLA:","checked":"Se esperaba {a}, salió {b}.","checkModel":"Comprueba este modelo","runChecks":"Hacer las comprobaciones","showNumbers":"Ver los números","across":"{label}, en {n} simulaciones","change":"Cambia el plan","assumes":"Esto supone","leaves":"Esto no incluye","heroNote":"de probabilidad de cumplir el objetivo. {label}: {goal}","inTen":"Unas {n} de cada 10 simulaciones.","underOne":"Menos de 1 de cada 10 simulaciones.","overNine":"Más de 9 de cada 10 simulaciones.","over":"más del {x}","under":"menos del {x}","moreThan":"más de {x}","range":"de {a} a {b}","orMore":"{x} o más","orLess":"{x} o menos","chartLabel":"{label}: el {chance} de las simulaciones cumple el objetivo y 8 de cada 10 quedan entre {from} y {to}","goalAt":"Objetivo {x}","tip":"{range}: {share} de las simulaciones","tipPinned":", fijado {share}","hits":"Cumple el objetivo","misses":"No lo cumple","share":"Parte de las simulaciones","goalHit":"Objetivo cumplido","goalMissed":"Objetivo no cumplido","eachItem":"1 tarjeta son unos {n} elementos","eachPerson":"1 figura son unas {n} personas","run":"{luck}. {label}: {value}. Al final: {places}.","cannot":"Cambiar solo «{label}» no basta para que el objetivo sea probable al 85%.","reach":"Para que el objetivo sea probable al 85%, {change}."}
+const SAY = {"name":"Español","locale":"es","dir":"ltr","more":"Más preguntas","language":"Idioma","pause":"Pausa","play":"Ver","replay":"Repetir","time":"Tiempo","which":"Qué simulación ver","unlucky":"Mala suerte","typical":"Lo normal","lucky":"Buena suerte","exact":"{label}, valor exacto","values":"valores","notSet":"sin definir","example":"Número de ejemplo. Compruébalo.","examples":"Estos números son un ejemplo. Cámbialos por los tuyos.","useList":"Usa números como 5, 3, 6.","useRange":"Usa un número entre {min} y {max}.","stillOld":"Los resultados siguen usando el último valor válido.","pin":"Fijar para comparar","unpin":"Dejar de comparar","pinnedPlan":"Plan fijado","pinned":"Fijado","copied":"Copiado","copyFailed":"No se pudo copiar","copySummary":"Copiar resumen","copyLink":"Copiar enlace","saveCopy":"Guardar una copia","chanceLine":"Probabilidad de cumplir el objetivo ({goal}): {chance}. En 8 de cada 10 simulaciones: de {from} a {to}.","compare":"{label}: probabilidad del {chance}, normalmente {value}.","now":"Ahora: {chance}, normalmente {value}.","inputs":"Datos: {list}","exampleMark":" (ejemplo, sin comprobar)","leftOut":"No incluye: {list}","notPromise":"Es un modelo, no una promesa. {n} simulaciones.","failed":"FALLA:","checked":"Se esperaba {a}, salió {b}.","checkModel":"Comprueba este modelo","runChecks":"Hacer las comprobaciones","showNumbers":"Ver los números","across":"{label}, en {n} simulaciones","change":"Cambia el plan","assumes":"Esto supone","leaves":"Esto no incluye","heroNote":"de probabilidad de cumplir el objetivo. {label}: {goal}","inTen":"Unas {n} de cada 10 simulaciones.","underOne":"Menos de 1 de cada 10 simulaciones.","overNine":"Más de 9 de cada 10 simulaciones.","over":"más del {x}","under":"menos del {x}","moreThan":"más de {x}","range":"de {a} a {b}","orMore":"{x} o más","orLess":"{x} o menos","chartLabel":"{label}: el {chance} de las simulaciones cumple el objetivo y 8 de cada 10 quedan entre {from} y {to}","goalAt":"Objetivo {x}","tip":"{range}: {share} de las simulaciones","tipPinned":", fijado {share}","hits":"Cumple el objetivo","misses":"No lo cumple","share":"Parte de las simulaciones","goalHit":"Objetivo cumplido","goalMissed":"Objetivo no cumplido","eachItem":"1 tarjeta son unos {n} elementos","eachPerson":"1 figura son unas {n} personas","run":"{luck}. {label}: {value}. Al final: {places}.","cannot":"Cambiar solo «{label}» no basta para que el objetivo sea probable al 85%.","reach":"Para que el objetivo sea probable al 85%, {change}."}
 const PAGES = [{"lang":"en","name":"English","href":"waiting-room.html"},{"lang":"es","name":"Español","href":"waiting-room.es.html"},{"lang":"hi","name":"हिन्दी","href":"waiting-room.hi.html"}]
+const HOME = "index.es.html"
 const PRESET = {}
 // The page: one replayed run on the stage, a thousand runs in the chart.
 // Expects WORLD, PRESET (settings chosen at build time), SAY (the page's own words), PAGES
@@ -517,14 +525,14 @@ checkButton.onclick = async () => {
 }
 const details = el('details', {}, el('summary', { textContent: T('showNumbers') }), el('div', { id: 'table' }))
 const tip = el('div', { id: 'tip' })
-// The same world in other languages. Only on the website: a saved copy has no neighbours.
-const tongues = el('nav', { className: 'row tongues', hidden: framed || PAGES.length < 2 || !/^https?:$/.test(location.protocol) }, ...PAGES.map((x) => {
+// The way to the other questions, and this one in other languages. Only on the website: a saved copy has no neighbours.
+const tongues = el('nav', { className: 'row tongues', hidden: framed || !PAGES.length || !/^https?:$/.test(location.protocol) }, el('a', { href: HOME, textContent: T('more') }), ...(PAGES.length < 2 ? [] : PAGES).map((x) => {
   const a = el('a', { href: x.href, lang: x.lang, hreflang: x.lang, textContent: x.name })
   if (x.lang === (WORLD.lang ?? 'en')) a.setAttribute('aria-current', 'page')
   a.onclick = () => { a.href = `${x.href}#${link().split('#')[1]}` }
   return a
 }))
-tongues.setAttribute('aria-label', T('language'))
+tongues.setAttribute('aria-label', `${T('more')}, ${T('language')}`)
 document.body.append(el('main', {}, tongues, spoken,
   el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
   el('div', { className: 'grid' },

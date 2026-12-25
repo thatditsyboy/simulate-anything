@@ -1,5 +1,5 @@
 {
-  "name": "English", "locale": "en-US", "dir": "ltr", "language": "Language",
+  "name": "English", "locale": "en-US", "dir": "ltr", "more": "More questions", "language": "Language",
   "pause": "Pause", "play": "Play", "replay": "Replay", "time": "Time", "which": "Which run to watch",
   "unlucky": "Bad luck", "typical": "Typical", "lucky": "Good luck",
   "exact": "{label}, exact", "values": "values", "notSet": "not set",

@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFi
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { localise } from '../runtime/sim.js'
+import { HOME } from './home.mjs'
 import { readSettings, report, pageWords } from './report.mjs'
 
 const home = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -37,6 +38,7 @@ export async function build(file, preset = {}, { lang, pages = [] } = {}) {
     translated ? `const WORLD = localise(${inline(source)}, ${inline(translated)})` : `const WORLD = ${inline(source)}`,
     `const SAY = ${JSON.stringify(words)}`,
     `const PAGES = ${JSON.stringify(pages)}`,
+    `const HOME = ${JSON.stringify(pages.length ? homeOf(HOME[world.lang] ? world.lang : 'en') : '')}`,
     `const PRESET = ${JSON.stringify(chosen)}`,
     text('runtime/app.js'),
   ].join('\n').replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--')
@@ -100,18 +102,30 @@ export function openInBrowser(path) {
   spawn(cmd, [...rest, resolve(path)], { detached: true, stdio: 'ignore' }).on('error', () => console.error('Could not open a browser. Open the file yourself.')).unref()
 }
 
-const card = ({ world: w, also }) => `<div><a class="panel" href="${html(w.id)}.html">${existsSync(resolve('docs', `${w.id}.png`)) ? `<img src="${html(w.id)}.png" alt="" width="640" height="290">` : ''}<span class="soft">${html(w.domain)}</span><strong>${html(w.title)}</strong><span>${html(w.pitch)}</span><span>Play</span></a>${also.length ? `<p class="also">${also.map((x) => `<a href="${x.href}" lang="${x.lang}" hreflang="${x.lang}">${x.name}</a>`).join('')}</p>` : ''}</div>`
-export const gallery = (worlds) => `<!doctype html>
-<html lang="en">
+const homeOf = (lang) => `index${lang === 'en' ? '' : `.${lang}`}.html`
+const card = (w, href, say, also) => {
+  const picture = href.replace(/html$/, 'png')
+  return `<div><a class="panel" href="${href}">${existsSync(resolve('docs', picture)) ? `<img src="${picture}" alt="" width="640" height="290">` : ''}<span class="soft">${html(w.domain)}</span><strong>${html(w.title)}</strong><span>${html(w.pitch)}</span><span>${say.play}</span></a>${also.length ? `<p class="also">${also.map((x) => `<a href="${x.href}" lang="${x.lang}" hreflang="${x.lang}">${x.name}</a>`).join('')}</p>` : ''}</div>`
+}
+/** The front page in one language, showing only the worlds that speak it. */
+export async function gallery(worlds, lang = 'en') {
+  const say = HOME[lang]
+  const page = pageWords(lang)
+  const cards = async (list) => (await Promise.all(list.map(async (x) => card(await loadWorld(x.file, lang), x.pages.find((q) => q.lang === lang).href, say, lang === 'en' ? x.pages.slice(1) : [])))).join('\n')
+  const here = worlds.filter((x) => x.pages.some((q) => q.lang === lang))
+  const [life, work] = [true, false].map((everyday) => here.filter((x) => (x.world.domain === 'Everyday life') === everyday))
+  return `<!doctype html>
+<html lang="${lang}" dir="${page.dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulate Anything</title>
-<meta name="description" content="Ask your AI a what-if question. Get a small world you can play with.">
+<meta name="description" content="${html(say.description)}">
 <meta property="og:title" content="Simulate Anything">
-<meta property="og:description" content="Ask your AI a what-if question. Get a small world you can play with.">
+<meta property="og:description" content="${html(say.description)}">
 <meta property="og:image" content="https://thatditsyboy.github.io/simulate-anything/social.png">
 <meta name="twitter:card" content="summary_large_image">
+${Object.keys(HOME).map((x) => `<link rel="alternate" hreflang="${x}" href="https://thatditsyboy.github.io/simulate-anything/${homeOf(x)}">`).join('\n')}
 <style>
 ${text('runtime/app.css')}
 .lead{font-size:19px;max-width:38em;margin:10px 0 28px}
@@ -125,32 +139,31 @@ ${text('runtime/app.css')}
 .worlds .also{margin:6px 16px 0;font-size:14px}.worlds .also a{display:inline;color:var(--link);margin-inline-end:12px;text-decoration:underline}
 h2.part{font-size:22px;margin:32px 0 12px}
 pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px}
+.tongues{margin-bottom:16px}
 .more{margin-top:32px}
 .more a{color:var(--link)}
 </style>
 </head>
 <body>
 <main>
-<h1>Ask a what-if question.<br>Play with the answer.</h1>
-<p class="lead">Each of these runs a plan 1,000 times and shows how it could go.</p>
-<a class="panel real" href="start.html"><strong>When will your project ship?</strong><span>Paste a GitHub repository or drop in a Jira or Linear export. Get a date from your own history, in seconds.</span><span class="go">Use my data</span></a>
-<h2 class="part">Everyday life</h2>
+<nav class="row tongues" aria-label="${html(page.language)}">${Object.keys(HOME).map((x) => `<a href="${homeOf(x)}" lang="${x}" hreflang="${x}"${x === lang ? ' aria-current="page"' : ''}>${pageWords(x).name}</a>`).join('')}</nav>
+<h1>${say.title}</h1>
+<p class="lead">${say.lead}</p>
+${lang === 'en' ? '<a class="panel real" href="start.html"><strong>When will your project ship?</strong><span>Paste a GitHub repository or drop in a Jira or Linear export. Get a date from your own history, in seconds.</span><span class="go">Use my data</span></a>\n' : ''}<h2 class="part">${say.life}</h2>
 <div class="worlds">
-${worlds.filter((x) => x.world.domain === 'Everyday life').map(card).join('\n')}
+${await cards(life)}
 </div>
-<h2 class="part">At work</h2>
-<div class="worlds">
-${worlds.filter((x) => x.world.domain !== 'Everyday life').map(card).join('\n')}
-</div>
+${work.length ? `<h2 class="part">${say.work}</h2>\n<div class="worlds">\n${await cards(work)}\n</div>` : `<p class="more"><a href="index.html" hreflang="en">${say.more}</a></p>`}
 <section class="more">
-<h2>Make your own from your AI chat</h2>
+<h2>${say.make}</h2>
 <pre>npx skills add thatditsyboy/simulate-anything</pre>
-<p>Then ask: “What if we launch two weeks later? Simulate it.” <a href="https://github.com/thatditsyboy/simulate-anything">Source and guide on GitHub</a></p>
+<p>${say.then} <a href="https://github.com/thatditsyboy/simulate-anything">${say.source}</a></p>
 </section>
 </main>
 </body>
 </html>
 `
+}
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const args = process.argv.slice(2)
@@ -186,7 +199,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
         for (const { lang: x, href } of w.pages) writeFileSync(resolve('docs', href), await build(w.file, {}, { lang: x, pages: w.pages }))
       }
       writeFileSync(resolve('docs', 'start.html'), startPage())
-      writeFileSync(resolve('docs', 'index.html'), gallery(worlds.map((w) => ({ world: w.world, also: w.pages.slice(1) })).sort((x, y) => rank(y) - rank(x))))
+      worlds.sort((x, y) => rank(y) - rank(x))
+      for (const x of Object.keys(HOME)) writeFileSync(resolve('docs', homeOf(x)), await gallery(worlds, x))
       console.log(`Built ${worlds.length} worlds into docs/`)
     }
   } catch (e) {

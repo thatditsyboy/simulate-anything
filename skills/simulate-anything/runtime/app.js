@@ -173,14 +173,14 @@ checkButton.onclick = async () => {
 }
 const details = el('details', {}, el('summary', { textContent: T('showNumbers') }), el('div', { id: 'table' }))
 const tip = el('div', { id: 'tip' })
-// The same world in other languages. Only on the website: a saved copy has no neighbours.
-const tongues = el('nav', { className: 'row tongues', hidden: framed || PAGES.length < 2 || !/^https?:$/.test(location.protocol) }, ...PAGES.map((x) => {
+// The way to the other questions, and this one in other languages. Only on the website: a saved copy has no neighbours.
+const tongues = el('nav', { className: 'row tongues', hidden: framed || !PAGES.length || !/^https?:$/.test(location.protocol) }, el('a', { href: HOME, textContent: T('more') }), ...(PAGES.length < 2 ? [] : PAGES).map((x) => {
   const a = el('a', { href: x.href, lang: x.lang, hreflang: x.lang, textContent: x.name })
   if (x.lang === (WORLD.lang ?? 'en')) a.setAttribute('aria-current', 'page')
   a.onclick = () => { a.href = `${x.href}#${link().split('#')[1]}` }
   return a
 }))
-tongues.setAttribute('aria-label', T('language'))
+tongues.setAttribute('aria-label', `${T('more')}, ${T('language')}`)
 document.body.append(el('main', {}, tongues, spoken,
   el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
   el('div', { className: 'grid' },

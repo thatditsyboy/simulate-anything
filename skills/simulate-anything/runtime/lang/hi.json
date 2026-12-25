@@ -1,5 +1,5 @@
 {
-  "name": "हिन्दी", "locale": "hi-IN", "dir": "ltr", "language": "भाषा",
+  "name": "हिन्दी", "locale": "hi-IN", "dir": "ltr", "more": "और सवाल", "language": "भाषा",
   "pause": "रोकें", "play": "चलाएँ", "replay": "फिर से देखें", "time": "समय", "which": "कौन-सी संभावना देखें",
   "unlucky": "किस्मत खराब", "typical": "आम तौर पर", "lucky": "किस्मत अच्छी",
   "exact": "{label}, सही संख्या", "values": "संख्याएँ", "notSet": "तय नहीं",

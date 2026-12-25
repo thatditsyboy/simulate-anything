@@ -108,10 +108,17 @@ export function localise(world, text) {
   }
 }
 
+/** "2,600, 1,900" is two numbers and "2,6,5" is three: with gaps between numbers, commas inside them group digits. */
+const splitList = (s) => {
+  const words = s.trim().split(/[,،、]?\s+/)
+  const grouped = words.some((x) => /[,،]/.test(x)) && words.length > 1 && words.every((x) => /^(\d{1,3}([,،]\d{2,3})*[,،]\d{3}|\d+)(\.\d+)?$/.test(x))
+  return grouped ? words.map((x) => x.replace(/[,،]/g, '')) : s.split(/[\s,،、]+/).filter(Boolean)
+}
+
 /** Reads a setting. Returns null when it is not usable, so callers can refuse it. */
 export function parseSetting(p, raw) {
   if (p.type === 'list') {
-    const list = (Array.isArray(raw) ? raw : latin(String(raw)).split(/[\s,،、]+/).filter(Boolean)).map(Number)
+    const list = (Array.isArray(raw) ? raw : splitList(latin(String(raw)))).map(Number)
     return list.length && list.length <= 200 && list.every((x) => Number.isFinite(x) && x >= 0) && list.some((x) => x > 0) ? list : null
   }
   if (p.type === 'date') {

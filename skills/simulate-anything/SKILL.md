@@ -1,6 +1,6 @@
 ---
 name: simulate-anything
-description: Turn a decision or what-if question into a playable simulation in one HTML file, with sliders, a range of outcomes and visible assumptions. Use when someone asks when a project will ship, how many people a queue or launch needs, whether all teams will be ready, what an AI feature will cost, whether to change a signup flow or price, whether savings will last through a job search, how many guests to invite, why a waiting room is full, or says "simulate", "what if", "how likely" or "model this".
+description: Turn a decision or what-if question into a playable simulation in one HTML file, with sliders, a range of outcomes and visible assumptions. Use when someone asks when a project will ship, how many people a queue or launch needs, whether all teams will be ready, what an AI feature will cost, whether to change a signup flow or price, whether savings will last through a job search, whether uneven pay will cover rent, when to leave to arrive on time, how much stock to keep, how many guests to invite, why a waiting room is full, or says "simulate", "what if", "how likely" or "model this".
 license: MIT
 ---
 
@@ -33,6 +33,9 @@ confirmed. The page marks the rest "Example number. Please check."
 | What if we cut or add signup steps? | `signup-funnel` |
 | How many people do we need? Will the live chat or phone queue hold? | `support-launch` |
 | Will my savings last until I find work? | `savings` |
+| Can I cover rent or bills when my pay changes every month? | `bad-month` |
+| When should I leave to arrive on time? | `leave-by` |
+| How much stock should I keep? When should I reorder? | `stock` |
 | How many people should I invite? | `invites` |
 | Why are people waiting so long? How far apart should bookings be? | `waiting-room` |
 
@@ -105,7 +108,7 @@ plain sentences:
 Say "in this model", not "you will". If the user has no real data for the input
 that matters most, say that finding it out beats running more simulations.
 
-Someone asking about `savings` may be under strain. Be kind and practical, and
+Someone asking about `savings` or `bad-month` may be under strain. Be kind and practical, and
 say plainly what would help most.
 
 Do not use this for medical, legal, safety or investment decisions about a

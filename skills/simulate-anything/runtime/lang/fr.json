@@ -1,5 +1,5 @@
 {
-  "name": "Français", "locale": "fr", "dir": "ltr", "language": "Langue",
+  "name": "Français", "locale": "fr", "dir": "ltr", "more": "Autres questions", "language": "Langue",
   "pause": "Pause", "play": "Lecture", "replay": "Revoir", "time": "Temps", "which": "Quelle simulation regarder",
   "unlucky": "Malchance", "typical": "Cas typique", "lucky": "Chance",
   "exact": "{label}, valeur exacte", "values": "valeurs", "notSet": "non défini",

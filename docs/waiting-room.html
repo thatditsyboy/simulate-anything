@@ -180,10 +180,17 @@ function localise(world, text) {
   }
 }
 
+/** "2,600, 1,900" is two numbers and "2,6,5" is three: with gaps between numbers, commas inside them group digits. */
+const splitList = (s) => {
+  const words = s.trim().split(/[,،、]?\s+/)
+  const grouped = words.some((x) => /[,،]/.test(x)) && words.length > 1 && words.every((x) => /^(\d{1,3}([,،]\d{2,3})*[,،]\d{3}|\d+)(\.\d+)?$/.test(x))
+  return grouped ? words.map((x) => x.replace(/[,،]/g, '')) : s.split(/[\s,،、]+/).filter(Boolean)
+}
+
 /** Reads a setting. Returns null when it is not usable, so callers can refuse it. */
 function parseSetting(p, raw) {
   if (p.type === 'list') {
-    const list = (Array.isArray(raw) ? raw : latin(String(raw)).split(/[\s,،、]+/).filter(Boolean)).map(Number)
+    const list = (Array.isArray(raw) ? raw : splitList(latin(String(raw)))).map(Number)
     return list.length && list.length <= 200 && list.every((x) => Number.isFinite(x) && x >= 0) && list.some((x) => x > 0) ? list : null
   }
   if (p.type === 'date') {
@@ -303,8 +310,9 @@ return {
 }
 
 })()
-const SAY = {"name":"English","locale":"en-US","dir":"ltr","language":"Language","pause":"Pause","play":"Play","replay":"Replay","time":"Time","which":"Which run to watch","unlucky":"Bad luck","typical":"Typical","lucky":"Good luck","exact":"{label}, exact","values":"values","notSet":"not set","example":"Example number. Please check.","examples":"These are example numbers. Change them to yours.","useList":"Use numbers like 5, 3, 6.","useRange":"Use a number from {min} to {max}.","stillOld":"The results still show the last good value.","pin":"Pin to compare","unpin":"Unpin","pinnedPlan":"Pinned plan","pinned":"Pinned","copied":"Copied","copyFailed":"Copy failed","copySummary":"Copy summary","copyLink":"Copy link","saveCopy":"Save a copy","chanceLine":"Chance of hitting the goal ({goal}): {chance}. In 8 of 10 runs: {from} to {to}.","compare":"{label}: {chance} chance, typically {value}.","now":"Now: {chance}, typically {value}.","inputs":"Inputs: {list}","exampleMark":" (example, not checked)","leftOut":"Left out: {list}","notPromise":"Model, not a promise. {n} simulated runs.","failed":"FAILED:","checked":"Expected {a}, got {b}.","checkModel":"Check this model","runChecks":"Run the checks here","showNumbers":"Show the numbers","across":"{label}, across {n} runs","change":"Change the plan","assumes":"This assumes","leaves":"This leaves out","heroNote":"chance of hitting the goal. {label}: {goal}","inTen":"About {n} in 10 runs.","underOne":"Fewer than 1 in 10 runs.","overNine":"More than 9 in 10 runs.","over":"over {x}","under":"under {x}","moreThan":"more than {x}","range":"{a} to {b}","orMore":"{x} or more","orLess":"{x} or less","chartLabel":"{label}: {chance} of runs hit the goal, and 8 of 10 fall between {from} and {to}","goalAt":"Goal {x}","tip":"{range}: {share} of runs","tipPinned":", pinned {share}","hits":"Hits the goal","misses":"Misses","share":"Share of runs","goalHit":"Goal hit","goalMissed":"Goal missed","eachItem":"1 card is about {n} items","eachPerson":"1 figure is about {n} people","run":"{luck}. {label}: {value}. At the end: {places}.","cannot":"Changing \"{label}\" alone cannot make this goal 85% likely.","reach":"To make the goal about 85% likely, {change}."}
+const SAY = {"name":"English","locale":"en-US","dir":"ltr","more":"More questions","language":"Language","pause":"Pause","play":"Play","replay":"Replay","time":"Time","which":"Which run to watch","unlucky":"Bad luck","typical":"Typical","lucky":"Good luck","exact":"{label}, exact","values":"values","notSet":"not set","example":"Example number. Please check.","examples":"These are example numbers. Change them to yours.","useList":"Use numbers like 5, 3, 6.","useRange":"Use a number from {min} to {max}.","stillOld":"The results still show the last good value.","pin":"Pin to compare","unpin":"Unpin","pinnedPlan":"Pinned plan","pinned":"Pinned","copied":"Copied","copyFailed":"Copy failed","copySummary":"Copy summary","copyLink":"Copy link","saveCopy":"Save a copy","chanceLine":"Chance of hitting the goal ({goal}): {chance}. In 8 of 10 runs: {from} to {to}.","compare":"{label}: {chance} chance, typically {value}.","now":"Now: {chance}, typically {value}.","inputs":"Inputs: {list}","exampleMark":" (example, not checked)","leftOut":"Left out: {list}","notPromise":"Model, not a promise. {n} simulated runs.","failed":"FAILED:","checked":"Expected {a}, got {b}.","checkModel":"Check this model","runChecks":"Run the checks here","showNumbers":"Show the numbers","across":"{label}, across {n} runs","change":"Change the plan","assumes":"This assumes","leaves":"This leaves out","heroNote":"chance of hitting the goal. {label}: {goal}","inTen":"About {n} in 10 runs.","underOne":"Fewer than 1 in 10 runs.","overNine":"More than 9 in 10 runs.","over":"over {x}","under":"under {x}","moreThan":"more than {x}","range":"{a} to {b}","orMore":"{x} or more","orLess":"{x} or less","chartLabel":"{label}: {chance} of runs hit the goal, and 8 of 10 fall between {from} and {to}","goalAt":"Goal {x}","tip":"{range}: {share} of runs","tipPinned":", pinned {share}","hits":"Hits the goal","misses":"Misses","share":"Share of runs","goalHit":"Goal hit","goalMissed":"Goal missed","eachItem":"1 card is about {n} items","eachPerson":"1 figure is about {n} people","run":"{luck}. {label}: {value}. At the end: {places}.","cannot":"Changing \"{label}\" alone cannot make this goal 85% likely.","reach":"To make the goal about 85% likely, {change}."}
 const PAGES = [{"lang":"en","name":"English","href":"waiting-room.html"},{"lang":"es","name":"Español","href":"waiting-room.es.html"},{"lang":"hi","name":"हिन्दी","href":"waiting-room.hi.html"}]
+const HOME = "index.html"
 const PRESET = {}
 // The page: one replayed run on the stage, a thousand runs in the chart.
 // Expects WORLD, PRESET (settings chosen at build time), SAY (the page's own words), PAGES
@@ -481,14 +489,14 @@ checkButton.onclick = async () => {
 }
 const details = el('details', {}, el('summary', { textContent: T('showNumbers') }), el('div', { id: 'table' }))
 const tip = el('div', { id: 'tip' })
-// The same world in other languages. Only on the website: a saved copy has no neighbours.
-const tongues = el('nav', { className: 'row tongues', hidden: framed || PAGES.length < 2 || !/^https?:$/.test(location.protocol) }, ...PAGES.map((x) => {
+// The way to the other questions, and this one in other languages. Only on the website: a saved copy has no neighbours.
+const tongues = el('nav', { className: 'row tongues', hidden: framed || !PAGES.length || !/^https?:$/.test(location.protocol) }, el('a', { href: HOME, textContent: T('more') }), ...(PAGES.length < 2 ? [] : PAGES).map((x) => {
   const a = el('a', { href: x.href, lang: x.lang, hreflang: x.lang, textContent: x.name })
   if (x.lang === (WORLD.lang ?? 'en')) a.setAttribute('aria-current', 'page')
   a.onclick = () => { a.href = `${x.href}#${link().split('#')[1]}` }
   return a
 }))
-tongues.setAttribute('aria-label', T('language'))
+tongues.setAttribute('aria-label', `${T('more')}, ${T('language')}`)
 document.body.append(el('main', {}, tongues, spoken,
   el('header', {}, el('h1', { textContent: WORLD.title }), el('div', { className: 'row' }, save, share, slack)),
   el('div', { className: 'grid' },

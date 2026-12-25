@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,9 @@
 <meta property="og:description" content="Ask your AI a what-if question. Get a small world you can play with.">
 <meta property="og:image" content="https://thatditsyboy.github.io/simulate-anything/social.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://thatditsyboy.github.io/simulate-anything/index.html">
+<link rel="alternate" hreflang="es" href="https://thatditsyboy.github.io/simulate-anything/index.es.html">
+<link rel="alternate" hreflang="hi" href="https://thatditsyboy.github.io/simulate-anything/index.hi.html">
 <style>
 :root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--soft:#666;--line:#e7e7e7;--axis:#c2c2c2;--main:#257de0;--link:#1a63b8;--before:#f47230;--muted:#c2c2c2;--sky:#e4effb;--slab:#fff;--side:#b6d5f8;--good:#0aac23;--goodtext:#006c10}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--axis:#474747;--main:#338ced;--link:#6cb0f5;--before:#e76624;--muted:#5a5a5a;--sky:#0f1d2e;--slab:#24384f;--side:#152537;--good:#0aac23;--goodtext:#53c556}}
@@ -79,19 +82,24 @@ fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;marg
 .worlds .also{margin:6px 16px 0;font-size:14px}.worlds .also a{display:inline;color:var(--link);margin-inline-end:12px;text-decoration:underline}
 h2.part{font-size:22px;margin:32px 0 12px}
 pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px}
+.tongues{margin-bottom:16px}
 .more{margin-top:32px}
 .more a{color:var(--link)}
 </style>
 </head>
 <body>
 <main>
+<nav class="row tongues" aria-label="Language"><a href="index.html" lang="en" hreflang="en" aria-current="page">English</a><a href="index.es.html" lang="es" hreflang="es">Español</a><a href="index.hi.html" lang="hi" hreflang="hi">हिन्दी</a></nav>
 <h1>Ask a what-if question.<br>Play with the answer.</h1>
 <p class="lead">Each of these runs a plan 1,000 times and shows how it could go.</p>
 <a class="panel real" href="start.html"><strong>When will your project ship?</strong><span>Paste a GitHub repository or drop in a Jira or Linear export. Get a date from your own history, in seconds.</span><span class="go">Use my data</span></a>
 <h2 class="part">Everyday life</h2>
 <div class="worlds">
 <div><a class="panel" href="savings.html"><img src="savings.png" alt="" width="640" height="290"><span class="soft">Everyday life</span><strong>Will my savings last until I find work?</strong><span>Races your savings against your job search, using your own replies so far.</span><span>Play</span></a><p class="also"><a href="savings.es.html" lang="es" hreflang="es">Español</a><a href="savings.hi.html" lang="hi" hreflang="hi">हिन्दी</a></p></div>
+<div><a class="panel" href="bad-month.html"><img src="bad-month.png" alt="" width="640" height="290"><span class="soft">Everyday life</span><strong>Can I cover rent when my pay goes up and down?</strong><span>For freelancers, drivers and seasonal workers: how big a cushion you need.</span><span>Play</span></a><p class="also"><a href="bad-month.es.html" lang="es" hreflang="es">Español</a><a href="bad-month.hi.html" lang="hi" hreflang="hi">हिन्दी</a></p></div>
 <div><a class="panel" href="invites.html"><img src="invites.png" alt="" width="640" height="290"><span class="soft">Everyday life</span><strong>How many people should I invite?</strong><span>For weddings, meetups and free events: fill the room without running out of seats.</span><span>Play</span></a><p class="also"><a href="invites.es.html" lang="es" hreflang="es">Español</a><a href="invites.hi.html" lang="hi" hreflang="hi">हिन्दी</a></p></div>
+<div><a class="panel" href="leave-by.html"><img src="leave-by.png" alt="" width="640" height="290"><span class="soft">Everyday life</span><strong>When should I leave to arrive on time?</strong><span>For a train, an exam or an early shift: how early is early enough.</span><span>Play</span></a><p class="also"><a href="leave-by.es.html" lang="es" hreflang="es">Español</a><a href="leave-by.hi.html" lang="hi" hreflang="hi">हिन्दी</a></p></div>
+<div><a class="panel" href="stock.html"><img src="stock.png" alt="" width="640" height="290"><span class="soft">Everyday life</span><strong>How much stock should I keep?</strong><span>For small shops, clinics and food banks: when to order so you do not run out.</span><span>Play</span></a><p class="also"><a href="stock.es.html" lang="es" hreflang="es">Español</a><a href="stock.hi.html" lang="hi" hreflang="hi">हिन्दी</a></p></div>
 <div><a class="panel" href="waiting-room.html"><img src="waiting-room.png" alt="" width="640" height="290"><span class="soft">Everyday life</span><strong>Why is the waiting room always full?</strong><span>For clinics, salons and public offices: find the booking gap that keeps waits short.</span><span>Play</span></a><p class="also"><a href="waiting-room.es.html" lang="es" hreflang="es">Español</a><a href="waiting-room.hi.html" lang="hi" hreflang="hi">हिन्दी</a></p></div>
 </div>
 <h2 class="part">At work</h2>

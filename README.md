@@ -6,7 +6,7 @@ Ask a what-if question, in your browser or your AI chat, and play with the answe
 
 ![A backlog moves to done, week by week, under a chart of 1,000 possible ship dates](.github/assets/demo.gif)
 
-**[Forecast your own project](https://thatditsyboy.github.io/simulate-anything/start.html)** from a GitHub repository or a Jira or Linear export, or **[play with an example](https://thatditsyboy.github.io/simulate-anything/)**. Nothing to install.
+**[Forecast your own project](https://thatditsyboy.github.io/simulate-anything/start.html)** from a GitHub repository or a Jira or Linear export, or **[play with an example](https://thatditsyboy.github.io/simulate-anything/)**. Nothing to install. Also in **[Español](https://thatditsyboy.github.io/simulate-anything/index.es.html)** and **[हिन्दी](https://thatditsyboy.github.io/simulate-anything/index.hi.html)**.
 
 ## What you can ask
 
@@ -15,6 +15,9 @@ Ask a what-if question, in your browser or your AI chat, and play with the answe
 | Question | Who asks it | |
 |---|---|---|
 | **Will my savings last until I find work?** | Anyone between jobs | [Play](https://thatditsyboy.github.io/simulate-anything/savings.html) · [Español](https://thatditsyboy.github.io/simulate-anything/savings.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/savings.hi.html) |
+| **Can I cover rent when my pay goes up and down?** | Freelancers, drivers, seasonal workers | [Play](https://thatditsyboy.github.io/simulate-anything/bad-month.html) · [Español](https://thatditsyboy.github.io/simulate-anything/bad-month.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/bad-month.hi.html) |
+| **When should I leave to arrive on time?** | Anyone with a train, an exam or a shift | [Play](https://thatditsyboy.github.io/simulate-anything/leave-by.html) · [Español](https://thatditsyboy.github.io/simulate-anything/leave-by.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/leave-by.hi.html) |
+| **How much stock should I keep?** | Small shops, clinics, food banks | [Play](https://thatditsyboy.github.io/simulate-anything/stock.html) · [Español](https://thatditsyboy.github.io/simulate-anything/stock.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/stock.hi.html) |
 | **How many people should I invite?** | Hosts and event organisers | [Play](https://thatditsyboy.github.io/simulate-anything/invites.html) · [Español](https://thatditsyboy.github.io/simulate-anything/invites.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/invites.hi.html) |
 | **Why is the waiting room always full?** | Clinics, salons, public offices | [Play](https://thatditsyboy.github.io/simulate-anything/waiting-room.html) · [Español](https://thatditsyboy.github.io/simulate-anything/waiting-room.es.html) · [हिन्दी](https://thatditsyboy.github.io/simulate-anything/waiting-room.hi.html) |
 
@@ -119,7 +122,7 @@ CSV ────┼─► settings ─► world + 1,000 runs ┼─ AI chat (ski
 you ────┘                                  └─ terminal
 ```
 
-About 2,400 lines of plain JavaScript with no dependencies, plus translations. A world knows nothing about where its numbers come from or where it is shown, so one new file works everywhere.
+About 2,600 lines of plain JavaScript with no dependencies, plus translations. A world knows nothing about where its numbers come from or where it is shown, so one new file works everywhere.
 
 ## Add your own world
 
