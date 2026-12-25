@@ -40,6 +40,7 @@ export async function build(file, preset = {}, { lang, pages = [] } = {}) {
     `const PAGES = ${JSON.stringify(pages)}`,
     `const HOME = ${JSON.stringify(pages.length ? homeOf(HOME[world.lang] ? world.lang : 'en') : '')}`,
     `const PRESET = ${JSON.stringify(chosen)}`,
+    text('runtime/plans.js').replace(/^export /gm, ''),
     text('runtime/app.js'),
   ].join('\n').replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--')
   return `<!doctype html>
@@ -138,9 +139,10 @@ ${text('runtime/app.css')}
 .worlds span:last-child{margin-top:auto;font-weight:700;color:var(--link)}
 .worlds .also{margin:6px 16px 0;font-size:14px}.worlds .also a{display:inline;color:var(--link);margin-inline-end:12px;text-decoration:underline}
 h2.part{font-size:22px;margin:32px 0 12px}
-pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px}
+pre{background:var(--sky);border-radius:12px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .tongues{margin-bottom:16px}
 .more{margin-top:32px}
+.mine{list-style:none;padding:0;display:grid;gap:8px}.mine li{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 16px;margin:0}.mine a{color:var(--link);font-weight:700;font-size:17px;min-height:32px;display:inline-flex;align-items:center;overflow-wrap:anywhere}.mine span{color:var(--soft)}
 .more a{color:var(--link)}
 </style>
 </head>
@@ -149,7 +151,8 @@ pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;f
 <nav class="row tongues" aria-label="${html(page.language)}">${Object.keys(HOME).map((x) => `<a href="${homeOf(x)}" lang="${x}" hreflang="${x}"${x === lang ? ' aria-current="page"' : ''}>${pageWords(x).name}</a>`).join('')}</nav>
 <h1>${say.title}</h1>
 <p class="lead">${say.lead}</p>
-${lang === 'en' ? '<a class="panel real" href="start.html"><strong>When will your project ship?</strong><span>Paste a GitHub repository or drop in a Jira or Linear export. Get a date from your own history, in seconds.</span><span class="go">Use my data</span></a>\n' : ''}<h2 class="part">${say.life}</h2>
+${lang === 'en' ? '<a class="panel real" href="start.html"><strong>When will your project ship?</strong><span>Paste a GitHub repository or drop in a Jira or Linear export. Get a date from your own history, in seconds.</span><span class="go">Use my data</span></a>\n' : ''}<section id="mine" hidden><h2 class="part">${html(page.yours)}</h2><ul class="mine"></ul></section>
+<h2 class="part">${say.life}</h2>
 <div class="worlds">
 ${await cards(life)}
 </div>
@@ -160,6 +163,28 @@ ${work.length ? `<h2 class="part">${say.work}</h2>\n<div class="worlds">\n${awai
 <p>${say.then} <a href="https://github.com/thatditsyboy/simulate-anything">${say.source}</a></p>
 </section>
 </main>
+<script>
+"use strict"
+${text('runtime/plans.js').replace(/^export /gm, '')}
+const WORLDS = ${JSON.stringify(Object.fromEntries(await Promise.all(worlds.map(async (x) => { const at = x.pages.find((q) => q.lang === lang) ?? x.pages[0]; return [x.world.id, [at.href, (await loadWorld(x.file, at.lang)).title]] })))).replaceAll('<', '\\u003c')}
+const show = () => {
+  let plans = []
+  try { plans = loadPlans(localStorage).filter((x) => Object.hasOwn(WORLDS, x.world)) } catch { /* storage is blocked */ }
+  document.getElementById('mine').hidden = !plans.length
+  document.querySelector('.mine').replaceChildren(...plans.map((x) => {
+    const [href, title] = WORLDS[x.world]
+    const a = Object.assign(document.createElement('a'), { href: href + '#_plan=' + encodeURIComponent(x.id), textContent: x.name })
+    const steps = x.log.slice(-4).map((r) => Math.round(100 * r.chance) + '%').join(' → ')
+    const day = new Date(x.log.at(-1).day + 'T12:00').toLocaleDateString('${page.locale}', { day: 'numeric', month: 'short' })
+    const li = document.createElement('li')
+    li.append(a, Object.assign(document.createElement('span'), { textContent: title }), Object.assign(document.createElement('strong'), { textContent: steps }), Object.assign(document.createElement('span'), { textContent: day }))
+    return li
+  }))
+}
+show()
+addEventListener('pageshow', show)
+addEventListener('storage', show)
+</script>
 </body>
 </html>
 `

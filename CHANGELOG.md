@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- **Keep a plan and come back to it.** Name it, return next week, add the newest number and see how your chance has moved. Plans stay in your browser and are listed on the front page.
+- **Calendar reminders,** weekly or monthly. The link inside carries your numbers, so it works even if the browser has forgotten the plan.
+- Fixed: reloading or sharing a page dropped the "Example number" marks, so numbers nobody had checked looked confirmed.
+- Fixed: the install command on the front page could not be scrolled with a keyboard on a phone-sized screen. It now wraps.
+
 ## 0.7.0
 
 - **Three more simulations for everyday life,** in English, Spanish and Hindi: can I cover rent when my pay goes up and down, when should I leave to arrive on time, and how much stock should I keep.

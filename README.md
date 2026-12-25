@@ -66,6 +66,12 @@ npx -y github:thatditsyboy/simulate-anything github withastro/starlight
 
 The numbers you type and the files you drop stay in your browser. The GitHub page asks GitHub for issue dates and nothing else.
 
+## Use it again next week
+
+On the website, name a plan and keep it. When you come back, add your newest number and see how the chance has moved: 41%, then 55%, then 70%. You can add a weekly or monthly reminder to your calendar too.
+
+Plans stay in your browser. There is no account and nothing is sent. Safari and some others clear stored data after about a week without a visit, so the reminder's link carries the numbers as well.
+
 ## Why not just ask the AI for a number?
 
 Because one number hides the risk. Here you get:
@@ -122,7 +128,7 @@ CSV ────┼─► settings ─► world + 1,000 runs ┼─ AI chat (ski
 you ────┘                                  └─ terminal
 ```
 
-About 2,600 lines of plain JavaScript with no dependencies, plus translations. A world knows nothing about where its numbers come from or where it is shown, so one new file works everywhere.
+About 2,800 lines of plain JavaScript with no dependencies, plus translations. A world knows nothing about where its numbers come from or where it is shown, so one new file works everywhere.
 
 ## Add your own world
 

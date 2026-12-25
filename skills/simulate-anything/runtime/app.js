@@ -31,9 +31,17 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 // ---- settings, shared through the link -------------------------------------------------
 const read = (get) => Object.fromEntries(WORLD.params.map((p) => [p.id, parseSetting(p, get(p.id)) ?? parseSetting(p, PRESET[p.id]) ?? p.value]))
 const fromHash = new URLSearchParams(location.hash.slice(1))
+// Keeping plans needs a website: a file or a frame has no lasting place of its own.
+const store = (() => { try { return framed || !/^https?:$/.test(location.protocol) ? null : localStorage } catch { return null } })()
+let plan = store && loadPlans(store).find((x) => x.id === fromHash.get('_plan') && x.world === WORLD.id)
+// A link to a kept plan holds only its id. Any settings next to it are newer, so they win.
+if (plan && !WORLD.params.some((p) => fromHash.has(p.id))) {
+  for (const [k, v] of Object.entries(plan.settings)) fromHash.set(k, String(v))
+  fromHash.set('_examples', plan.examples.join())
+}
 let params = read((id) => fromHash.get(id))
 // Settings nobody has confirmed: still the example that came with the world.
-const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && !fromHash.has(id) && WORLD.params.find((p) => p.id === id).type !== 'date'))
+const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && (!fromHash.has(id) || fromHash.get('_examples')?.split(',').includes(id)) && WORLD.params.find((p) => p.id === id).type !== 'date'))
 const askable = WORLD.params.filter((p) => p.type !== 'date').length
 let pinned = null
 let pinLabel = T('pinnedPlan')
@@ -121,8 +129,11 @@ const copy = (button, text) => {
 }
 const link = () => {
   const q = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))
+  if (examples.size) q.set('_examples', [...examples].join())
   return `${location.href.split('#')[0]}#${q}`
 }
+/** This page's own address also remembers which kept plan is open. A link for others does not. */
+const ownLink = () => `${link()}${plan ? `&_plan=${plan.id}` : ''}`
 const goalParam = WORLD.params.find((p) => p.id === WORLD.goal)
 const goalText = () => show(goalParam, result.params[WORLD.goal])
 const compared = () => T('compare', { label: pinLabel, chance: pct(pinned.s.chance), value: `${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}` })
@@ -151,6 +162,76 @@ save.onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
+// ---- plans to come back to -------------------------------------------------------------
+const shelf = el('section', { className: 'panel shelf', hidden: !store })
+const shelfSays = el('p', { className: 'soft', role: 'status' })
+const dayText = (day) => new Date(`${day}T12:00`).toLocaleDateString(SAY.locale, { day: 'numeric', month: 'short', year: 'numeric' })
+function keep(name) {
+  const next = { id: plan?.id ?? Math.random().toString(36).slice(2, 10).padEnd(8, '0'), world: WORLD.id, name, settings: result.params, examples: [...examples] }
+  const ok = keepPlan(store, { ...next, day: dayOf(new Date()), chance: result.s.chance })
+  if (ok) {
+    plan = loadPlans(store).find((x) => x.id === next.id)
+    history.replaceState(null, '', ownLink())
+  }
+  drawShelf()
+  shelfSays.textContent = T(ok ? 'kept' : 'noRoom')
+}
+function remind(every) {
+  // The plan may be gone by then, so the link holds the numbers and the name too.
+  const text = reminder({ id: plan.id, name: `${plan.name}: ${WORLD.title}`, link: `${ownLink()}&_name=${encodeURIComponent(plan.name)}`, every, now: new Date() })
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), download: `${WORLD.id}.ics` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+/** Reads "2,600" as well as 2600, and refuses anything unclear. */
+const oneNumber = (raw) => {
+  const t = latin(raw.trim())
+  const v = /^\d{1,3}([,،]\d{2,3})*[,،]\d{3}$/.test(t) ? Number(t.replace(/[,،]/g, '')) : t ? Number(t) : NaN
+  return Number.isFinite(v) && v >= 0 ? v : null
+}
+function drawShelf() {
+  if (!store) return
+  shelfSays.textContent = ''
+  shelf.inert = !result // nothing to keep until the first answer is in
+  const form = (label, button, go, value = '') => {
+    const input = el('input', { type: 'text', value, maxLength: 60, autocomplete: 'off' })
+    const f = el('form', { className: 'row' }, el('label', {}, label, input), el('button', { textContent: button }))
+    f.onsubmit = (event) => { event.preventDefault(); go(input) }
+    return f
+  }
+  if (!plan) {
+    const asked = form(T('planName'), T('keep'), (input) => { if (input.value.trim()) keep(input.value.trim()); else input.focus() }, (fromHash.get('_name') ?? '').slice(0, 60))
+    shelf.replaceChildren(el('h2', { textContent: T('again') }), asked, el('p', { className: 'soft', textContent: T('keepNote') }), shelfSays)
+    return
+  }
+  const last = plan.log.at(-1)
+  const add = WORLD.params.filter((p) => p.type === 'list' && !examples.has(p.id)).map((p) => form(T('newest', { label: p.label }), T('add'), (input) => {
+    const v = oneNumber(input.value)
+    input.setAttribute('aria-invalid', String(v === null))
+    if (v === null) { shelfSays.textContent = T('useRange', { min: 0, max: plain(1e9) }); return input.focus() }
+    apply({ [p.id]: [...params[p.id], v].slice(-200) })
+    input.value = shelfSays.textContent = ''
+  }))
+  const gone = el('button', { textContent: T('delete') })
+  gone.onclick = () => {
+    if (gone.textContent !== T('deleteSure')) { gone.textContent = T('deleteSure'); return }
+    if (!dropPlan(store, plan.id)) return
+    plan = undefined
+    history.replaceState(null, '', ownLink())
+    drawShelf()
+    shelf.querySelector('input').focus()
+  }
+  shelf.replaceChildren(
+    el('h2', { textContent: plan.name }),
+    el('p', { textContent: T('then', { day: dayText(last.day), chance: pct(last.chance) }) }),
+    ...(plan.log.length > 1 ? [el('details', {}, el('summary', { textContent: T('answers') }), el('ul', {}, ...plan.log.toReversed().map((r) => el('li', { textContent: `${dayText(r.day)}: ${pct(r.chance)}` }))))] : []),
+    ...add,
+    el('div', { className: 'row' }, el('button', { textContent: T('update'), className: 'primary', onclick: () => keep(plan.name) }), gone),
+    el('h3', { textContent: T('remind') }),
+    el('div', { className: 'row' }, ...[['weekly', 'WEEKLY'], ['monthly', 'MONTHLY']].map(([key, every]) => el('button', { textContent: T(key), onclick: () => remind(every) }))),
+    el('p', { className: 'soft', textContent: `${T('keepNote')} ${T('remindNote')}` }), shelfSays)
+}
+
 let answer
 const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
 const checkList = el('ul', {}, ...WORLD.checks.map((c) => el('li', { textContent: c.name })))
@@ -177,7 +258,7 @@ const tip = el('div', { id: 'tip' })
 const tongues = el('nav', { className: 'row tongues', hidden: framed || !PAGES.length || !/^https?:$/.test(location.protocol) }, el('a', { href: HOME, textContent: T('more') }), ...(PAGES.length < 2 ? [] : PAGES).map((x) => {
   const a = el('a', { href: x.href, lang: x.lang, hreflang: x.lang, textContent: x.name })
   if (x.lang === (WORLD.lang ?? 'en')) a.setAttribute('aria-current', 'page')
-  a.onclick = () => { a.href = `${x.href}#${link().split('#')[1]}` }
+  a.onclick = () => { a.href = `${x.href}#${ownLink().split('#')[1]}` }
   return a
 }))
 tongues.setAttribute('aria-label', `${T('more')}, ${T('language')}`)
@@ -189,7 +270,8 @@ document.body.append(el('main', {}, tongues, spoken,
       answer = el('section', { className: 'panel answer' },
         el('div', {}, hero, heroNote, inTen, verdict, lever, change, pin),
         el('div', {}, el('h2', { textContent: T('across', { label: WORLD.outcome.label, n: plain(RUNS) }) }), legend, chart, details))),
-    el('section', { className: 'panel' }, el('h2', { textContent: T('change') }), demoNote, fields)),
+    el('section', { className: 'panel plan' }, el('h2', { textContent: T('change') }), demoNote, fields),
+    shelf),
   el('div', { className: 'panel notes' },
     section(T('assumes'), WORLD.assumptions),
     section(T('leaves'), WORLD.missing),
@@ -203,7 +285,7 @@ document.body.append(follow)
 if (!framed) new IntersectionObserver(([x]) => { follow.hidden = x.isIntersecting || x.boundingClientRect.top > 0 }).observe(hero)
 let ticket = 0
 let timer = 0
-const busy = (on) => { for (const b of [pin, slack, share, save]) b.disabled = on; answer.style.opacity = follow.style.opacity = on ? 0.55 : 1 }
+const busy = (on) => { for (const b of [pin, slack, share, save, ...shelf.querySelectorAll('button')]) b.disabled = on; answer.style.opacity = follow.style.opacity = on ? 0.55 : 1 }
 const later = () => { ticket++; busy(true); clearTimeout(timer); timer = setTimeout(run, 90) }
 async function run() {
   const mine = ++ticket
@@ -225,11 +307,12 @@ async function run() {
     const same = Object.keys(WORLD.baseline.params).every((k) => base[k] === p[k])
     pinned = same ? null : evaluate(base, 400)
   }
-  if (!framed) try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
+  if (!framed) try { history.replaceState(null, '', ownLink()) } catch { /* some viewers block it */ }
   leverText = lever.textContent = ''
   draw()
   replay()
   busy(false)
+  shelf.inert = false
   const text = await findLever(WORLD, p, async () => { await new Promise((done) => setTimeout(done)); return mine === ticket }, SAY)
   if (mine !== ticket) return
   leverText = lever.textContent = text
@@ -545,6 +628,7 @@ hot?.snapshot?.(() => ({ settings: Object.fromEntries(Object.entries(params).fil
 hot?.ready?.((kept) => kept?.settings && apply(kept.settings))
 if (framed) joinChat()
 sync()
+drawShelf()
 run()
 requestAnimationFrame(frame)
 

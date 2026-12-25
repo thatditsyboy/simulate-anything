@@ -70,6 +70,7 @@ fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;marg
 @media(forced-colors:active){button[aria-pressed=true]{outline:3px solid Highlight}.key i,#bars i{forced-color-adjust:none}}
 #follow{display:none}
 @media(max-width:900px){#follow{display:block;position:fixed;inset:auto 12px 12px auto;background:var(--ink);color:var(--page);border-radius:14px;padding:6px 14px;font-size:14px;z-index:1;pointer-events:none}#follow strong{font-size:22px;margin-inline-end:6px}main{padding-bottom:72px}}
+.grid{grid-template-rows:auto 1fr}.plan{grid-area:1/2/span 2}@media(max-width:900px){.grid{grid-template-rows:none}.plan{grid-area:auto}}.shelf>*{margin:0 0 12px}.shelf>:last-child{margin:0}.shelf h2,.shelf h3{font-size:15px;overflow-wrap:anywhere}.shelf form{align-items:end}.shelf label{flex:1 1 200px;font-size:14px}.shelf label input{min-height:44px}.shelf details li{margin:4px 0}
 
 .lead{font-size:19px;max-width:38em;margin:10px 0 28px}
 .worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
@@ -81,9 +82,10 @@ fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;marg
 .worlds span:last-child{margin-top:auto;font-weight:700;color:var(--link)}
 .worlds .also{margin:6px 16px 0;font-size:14px}.worlds .also a{display:inline;color:var(--link);margin-inline-end:12px;text-decoration:underline}
 h2.part{font-size:22px;margin:32px 0 12px}
-pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px}
+pre{background:var(--sky);border-radius:12px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .tongues{margin-bottom:16px}
 .more{margin-top:32px}
+.mine{list-style:none;padding:0;display:grid;gap:8px}.mine li{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 16px;margin:0}.mine a{color:var(--link);font-weight:700;font-size:17px;min-height:32px;display:inline-flex;align-items:center;overflow-wrap:anywhere}.mine span{color:var(--soft)}
 .more a{color:var(--link)}
 </style>
 </head>
@@ -93,6 +95,7 @@ pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;f
 <h1>Ask a what-if question.<br>Play with the answer.</h1>
 <p class="lead">Each of these runs a plan 1,000 times and shows how it could go.</p>
 <a class="panel real" href="start.html"><strong>When will your project ship?</strong><span>Paste a GitHub repository or drop in a Jira or Linear export. Get a date from your own history, in seconds.</span><span class="go">Use my data</span></a>
+<section id="mine" hidden><h2 class="part">Your plans</h2><ul class="mine"></ul></section>
 <h2 class="part">Everyday life</h2>
 <div class="worlds">
 <div><a class="panel" href="savings.html"><img src="savings.png" alt="" width="640" height="290"><span class="soft">Everyday life</span><strong>Will my savings last until I find work?</strong><span>Races your savings against your job search, using your own replies so far.</span><span>Play</span></a><p class="also"><a href="savings.es.html" lang="es" hreflang="es">Español</a><a href="savings.hi.html" lang="hi" hreflang="hi">हिन्दी</a></p></div>
@@ -118,5 +121,71 @@ pre{background:var(--sky);border-radius:12px;padding:14px 16px;overflow-x:auto;f
 <p>Then ask: “What if we launch two weeks later? Simulate it.” <a href="https://github.com/thatditsyboy/simulate-anything">Source and guide on GitHub</a></p>
 </section>
 </main>
+<script>
+"use strict"
+// Plans people keep and come back to. They live in this browser and are never sent anywhere.
+const SHELF = 'simulate-anything:plans'
+const MOST_READINGS = 60
+
+/** Every kept plan, newest first. A damaged or blocked store counts as empty. */
+function loadPlans(store) {
+  try {
+    const list = JSON.parse(store.getItem(SHELF))
+    return Array.isArray(list) ? list.filter((x) => typeof x?.id === 'string' && typeof x.world === 'string' && typeof x.name === 'string' && x.settings && typeof x.settings === 'object' && Array.isArray(x.examples) && Array.isArray(x.log) && x.log.length && x.log.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r?.day) && Number.isFinite(r.chance))) : []
+  } catch { return [] }
+}
+const write = (store, list) => { try { store.setItem(SHELF, JSON.stringify(list)); return true } catch { return false } }
+
+/** Adds or updates one plan and notes the answer for that day. Returns false when the browser will not keep it. */
+function keepPlan(store, { day, chance, ...plan }) {
+  const list = loadPlans(store) // read again: another tab may have changed it
+  const log = [...(list.find((x) => x.id === plan.id)?.log ?? []).filter((r) => r.day !== day), { day, chance }].slice(-MOST_READINGS)
+  return write(store, [{ ...plan, log }, ...list.filter((x) => x.id !== plan.id)])
+}
+const dropPlan = (store, id) => write(store, loadPlans(store).filter((x) => x.id !== id))
+
+const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** A repeating calendar event (RFC 5545), first due in a week or a month. */
+function reminder({ id, name, link, every, now }) {
+  const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (every === 'WEEKLY' ? 7 : 0))
+  // Not every month has a 29th, and a calendar skips the ones that do not.
+  if (every === 'MONTHLY') due.setMonth(due.getMonth() + 1, Math.min(28, now.getDate()))
+  const safe = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
+  const bytes = new TextEncoder()
+  const fold = (line) => {
+    let [out, room] = ['', 75]
+    for (const c of line) {
+      const size = bytes.encode(c).length
+      if (size > room) { out += '\r\n '; room = 74 }
+      out += c
+      room -= size
+    }
+    return out
+  }
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//simulate-anything//EN', 'BEGIN:VEVENT', `UID:${id}@simulate-anything`, `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g, '')}`,
+    `DTSTART:${dayOf(due).replaceAll('-', '')}T090000`, 'DURATION:PT10M', `RRULE:FREQ=${every}`, `SUMMARY:${safe(name)}`, `DESCRIPTION:${safe(link)}`, `URL:${link}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${safe(name)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].map(fold).join('\r\n')
+}
+
+const WORLDS = {"savings":["savings.html","Will my savings last until I find work?"],"ship-date":["ship-date.html","When will we really ship?"],"ai-cost":["ai-cost.html","Will this AI feature eat our margin?"],"bad-month":["bad-month.html","Can I cover rent when my pay goes up and down?"],"how-much":["how-much.html","How much can we finish by then?"],"invites":["invites.html","How many people should I invite?"],"launch-together":["launch-together.html","Will every team be ready to launch?"],"leave-by":["leave-by.html","When should I leave to arrive on time?"],"price-rise":["price-rise.html","Can we raise the price?"],"signup-funnel":["signup-funnel.html","What if we cut signup steps?"],"stock":["stock.html","How much stock should I keep?"],"support-launch":["support-launch.html","Will support survive launch day?"],"waiting-room":["waiting-room.html","Why is the waiting room always full?"]}
+const show = () => {
+  let plans = []
+  try { plans = loadPlans(localStorage).filter((x) => Object.hasOwn(WORLDS, x.world)) } catch { /* storage is blocked */ }
+  document.getElementById('mine').hidden = !plans.length
+  document.querySelector('.mine').replaceChildren(...plans.map((x) => {
+    const [href, title] = WORLDS[x.world]
+    const a = Object.assign(document.createElement('a'), { href: href + '#_plan=' + encodeURIComponent(x.id), textContent: x.name })
+    const steps = x.log.slice(-4).map((r) => Math.round(100 * r.chance) + '%').join(' → ')
+    const day = new Date(x.log.at(-1).day + 'T12:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+    const li = document.createElement('li')
+    li.append(a, Object.assign(document.createElement('span'), { textContent: title }), Object.assign(document.createElement('strong'), { textContent: steps }), Object.assign(document.createElement('span'), { textContent: day }))
+    return li
+  }))
+}
+show()
+addEventListener('pageshow', show)
+addEventListener('storage', show)
+</script>
 </body>
 </html>

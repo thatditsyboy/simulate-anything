@@ -55,3 +55,4 @@ fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;marg
 @media(forced-colors:active){button[aria-pressed=true]{outline:3px solid Highlight}.key i,#bars i{forced-color-adjust:none}}
 #follow{display:none}
 @media(max-width:900px){#follow{display:block;position:fixed;inset:auto 12px 12px auto;background:var(--ink);color:var(--page);border-radius:14px;padding:6px 14px;font-size:14px;z-index:1;pointer-events:none}#follow strong{font-size:22px;margin-inline-end:6px}main{padding-bottom:72px}}
+.grid{grid-template-rows:auto 1fr}.plan{grid-area:1/2/span 2}@media(max-width:900px){.grid{grid-template-rows:none}.plan{grid-area:auto}}.shelf>*{margin:0 0 12px}.shelf>:last-child{margin:0}.shelf h2,.shelf h3{font-size:15px;overflow-wrap:anywhere}.shelf form{align-items:end}.shelf label{flex:1 1 200px;font-size:14px}.shelf label input{min-height:44px}.shelf details li{margin:4px 0}

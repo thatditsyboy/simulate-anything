@@ -65,6 +65,7 @@ fieldset{border:0;padding:0;margin:14px 0;min-width:0}legend{font-size:14px;marg
 @media(forced-colors:active){button[aria-pressed=true]{outline:3px solid Highlight}.key i,#bars i{forced-color-adjust:none}}
 #follow{display:none}
 @media(max-width:900px){#follow{display:block;position:fixed;inset:auto 12px 12px auto;background:var(--ink);color:var(--page);border-radius:14px;padding:6px 14px;font-size:14px;z-index:1;pointer-events:none}#follow strong{font-size:22px;margin-inline-end:6px}main{padding-bottom:72px}}
+.grid{grid-template-rows:auto 1fr}.plan{grid-area:1/2/span 2}@media(max-width:900px){.grid{grid-template-rows:none}.plan{grid-area:auto}}.shelf>*{margin:0 0 12px}.shelf>:last-child{margin:0}.shelf h2,.shelf h3{font-size:15px;overflow-wrap:anywhere}.shelf form{align-items:end}.shelf label{flex:1 1 200px;font-size:14px}.shelf label input{min-height:44px}.shelf details li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -346,10 +347,55 @@ return {
 }
 
 })())
-const SAY = {"name":"Español","locale":"es","dir":"ltr","more":"Más preguntas","language":"Idioma","pause":"Pausa","play":"Ver","replay":"Repetir","time":"Tiempo","which":"Qué simulación ver","unlucky":"Mala suerte","typical":"Lo normal","lucky":"Buena suerte","exact":"{label}, valor exacto","values":"valores","notSet":"sin definir","example":"Número de ejemplo. Compruébalo.","examples":"Estos números son un ejemplo. Cámbialos por los tuyos.","useList":"Usa números como 5, 3, 6.","useRange":"Usa un número entre {min} y {max}.","stillOld":"Los resultados siguen usando el último valor válido.","pin":"Fijar para comparar","unpin":"Dejar de comparar","pinnedPlan":"Plan fijado","pinned":"Fijado","copied":"Copiado","copyFailed":"No se pudo copiar","copySummary":"Copiar resumen","copyLink":"Copiar enlace","saveCopy":"Guardar una copia","chanceLine":"Probabilidad de cumplir el objetivo ({goal}): {chance}. En 8 de cada 10 simulaciones: de {from} a {to}.","compare":"{label}: probabilidad del {chance}, normalmente {value}.","now":"Ahora: {chance}, normalmente {value}.","inputs":"Datos: {list}","exampleMark":" (ejemplo, sin comprobar)","leftOut":"No incluye: {list}","notPromise":"Es un modelo, no una promesa. {n} simulaciones.","failed":"FALLA:","checked":"Se esperaba {a}, salió {b}.","checkModel":"Comprueba este modelo","runChecks":"Hacer las comprobaciones","showNumbers":"Ver los números","across":"{label}, en {n} simulaciones","change":"Cambia el plan","assumes":"Esto supone","leaves":"Esto no incluye","heroNote":"de probabilidad de cumplir el objetivo. {label}: {goal}","inTen":"Unas {n} de cada 10 simulaciones.","underOne":"Menos de 1 de cada 10 simulaciones.","overNine":"Más de 9 de cada 10 simulaciones.","over":"más del {x}","under":"menos del {x}","moreThan":"más de {x}","range":"de {a} a {b}","orMore":"{x} o más","orLess":"{x} o menos","chartLabel":"{label}: el {chance} de las simulaciones cumple el objetivo y 8 de cada 10 quedan entre {from} y {to}","goalAt":"Objetivo {x}","tip":"{range}: {share} de las simulaciones","tipPinned":", fijado {share}","hits":"Cumple el objetivo","misses":"No lo cumple","share":"Parte de las simulaciones","goalHit":"Objetivo cumplido","goalMissed":"Objetivo no cumplido","eachItem":"1 tarjeta son unos {n} elementos","eachPerson":"1 figura son unas {n} personas","run":"{luck}. {label}: {value}. Al final: {places}.","cannot":"Cambiar solo «{label}» no basta para que el objetivo sea probable al 85%.","reach":"Para que el objetivo sea probable al 85%, {change}."}
+const SAY = {"name":"Español","locale":"es","dir":"ltr","more":"Más preguntas","language":"Idioma","pause":"Pausa","play":"Ver","replay":"Repetir","time":"Tiempo","which":"Qué simulación ver","unlucky":"Mala suerte","typical":"Lo normal","lucky":"Buena suerte","exact":"{label}, valor exacto","values":"valores","notSet":"sin definir","example":"Número de ejemplo. Compruébalo.","examples":"Estos números son un ejemplo. Cámbialos por los tuyos.","useList":"Usa números como 5, 3, 6.","useRange":"Usa un número entre {min} y {max}.","stillOld":"Los resultados siguen usando el último valor válido.","pin":"Fijar para comparar","unpin":"Dejar de comparar","pinnedPlan":"Plan fijado","pinned":"Fijado","copied":"Copiado","copyFailed":"No se pudo copiar","copySummary":"Copiar resumen","copyLink":"Copiar enlace","saveCopy":"Guardar una copia","chanceLine":"Probabilidad de cumplir el objetivo ({goal}): {chance}. En 8 de cada 10 simulaciones: de {from} a {to}.","compare":"{label}: probabilidad del {chance}, normalmente {value}.","now":"Ahora: {chance}, normalmente {value}.","inputs":"Datos: {list}","exampleMark":" (ejemplo, sin comprobar)","leftOut":"No incluye: {list}","notPromise":"Es un modelo, no una promesa. {n} simulaciones.","failed":"FALLA:","checked":"Se esperaba {a}, salió {b}.","checkModel":"Comprueba este modelo","runChecks":"Hacer las comprobaciones","showNumbers":"Ver los números","across":"{label}, en {n} simulaciones","change":"Cambia el plan","assumes":"Esto supone","leaves":"Esto no incluye","heroNote":"de probabilidad de cumplir el objetivo. {label}: {goal}","inTen":"Unas {n} de cada 10 simulaciones.","underOne":"Menos de 1 de cada 10 simulaciones.","overNine":"Más de 9 de cada 10 simulaciones.","over":"más del {x}","under":"menos del {x}","moreThan":"más de {x}","range":"de {a} a {b}","orMore":"{x} o más","orLess":"{x} o menos","chartLabel":"{label}: el {chance} de las simulaciones cumple el objetivo y 8 de cada 10 quedan entre {from} y {to}","goalAt":"Objetivo {x}","tip":"{range}: {share} de las simulaciones","tipPinned":", fijado {share}","hits":"Cumple el objetivo","misses":"No lo cumple","share":"Parte de las simulaciones","goalHit":"Objetivo cumplido","goalMissed":"Objetivo no cumplido","eachItem":"1 tarjeta son unos {n} elementos","eachPerson":"1 figura son unas {n} personas","run":"{luck}. {label}: {value}. Al final: {places}.","cannot":"Cambiar solo «{label}» no basta para que el objetivo sea probable al 85%.","reach":"Para que el objetivo sea probable al 85%, {change}.","yours":"Tus planes","again":"Vuelve a usarlo más adelante","planName":"Ponle nombre a este plan","keep":"Guardar este plan","keepNote":"Se queda en este navegador y no se envía a nadie. Algunos navegadores lo borran tras una semana sin visitas, así que añade también un recordatorio.","update":"Guardar la respuesta de hoy","then":"Última vez, {day}: {chance}.","answers":"Respuestas anteriores","delete":"Borrar","deleteSure":"¿Borrar del todo?","remind":"Añadir un recordatorio al calendario","weekly":"Cada semana","monthly":"Cada mes","remindNote":"El enlace del recordatorio lleva tus números, así que tu aplicación de calendario puede verlos.","newest":"Añade el número más reciente: {label}","add":"Añadir","kept":"Guardado. También está en la página principal.","noRoom":"Este navegador no ha podido guardarlo. Copia el enlace."}
 const PAGES = [{"lang":"en","name":"English","href":"waiting-room.html"},{"lang":"es","name":"Español","href":"waiting-room.es.html"},{"lang":"hi","name":"हिन्दी","href":"waiting-room.hi.html"}]
 const HOME = "index.es.html"
 const PRESET = {}
+// Plans people keep and come back to. They live in this browser and are never sent anywhere.
+const SHELF = 'simulate-anything:plans'
+const MOST_READINGS = 60
+
+/** Every kept plan, newest first. A damaged or blocked store counts as empty. */
+function loadPlans(store) {
+  try {
+    const list = JSON.parse(store.getItem(SHELF))
+    return Array.isArray(list) ? list.filter((x) => typeof x?.id === 'string' && typeof x.world === 'string' && typeof x.name === 'string' && x.settings && typeof x.settings === 'object' && Array.isArray(x.examples) && Array.isArray(x.log) && x.log.length && x.log.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r?.day) && Number.isFinite(r.chance))) : []
+  } catch { return [] }
+}
+const write = (store, list) => { try { store.setItem(SHELF, JSON.stringify(list)); return true } catch { return false } }
+
+/** Adds or updates one plan and notes the answer for that day. Returns false when the browser will not keep it. */
+function keepPlan(store, { day, chance, ...plan }) {
+  const list = loadPlans(store) // read again: another tab may have changed it
+  const log = [...(list.find((x) => x.id === plan.id)?.log ?? []).filter((r) => r.day !== day), { day, chance }].slice(-MOST_READINGS)
+  return write(store, [{ ...plan, log }, ...list.filter((x) => x.id !== plan.id)])
+}
+const dropPlan = (store, id) => write(store, loadPlans(store).filter((x) => x.id !== id))
+
+const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** A repeating calendar event (RFC 5545), first due in a week or a month. */
+function reminder({ id, name, link, every, now }) {
+  const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (every === 'WEEKLY' ? 7 : 0))
+  // Not every month has a 29th, and a calendar skips the ones that do not.
+  if (every === 'MONTHLY') due.setMonth(due.getMonth() + 1, Math.min(28, now.getDate()))
+  const safe = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
+  const bytes = new TextEncoder()
+  const fold = (line) => {
+    let [out, room] = ['', 75]
+    for (const c of line) {
+      const size = bytes.encode(c).length
+      if (size > room) { out += '\r\n '; room = 74 }
+      out += c
+      room -= size
+    }
+    return out
+  }
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//simulate-anything//EN', 'BEGIN:VEVENT', `UID:${id}@simulate-anything`, `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g, '')}`,
+    `DTSTART:${dayOf(due).replaceAll('-', '')}T090000`, 'DURATION:PT10M', `RRULE:FREQ=${every}`, `SUMMARY:${safe(name)}`, `DESCRIPTION:${safe(link)}`, `URL:${link}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${safe(name)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].map(fold).join('\r\n')
+}
+
 // The page: one replayed run on the stage, a thousand runs in the chart.
 // Expects WORLD, PRESET (settings chosen at build time), SAY (the page's own words), PAGES
 // (the same world in other languages) and the functions from sim.js in scope.
@@ -383,9 +429,17 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 // ---- settings, shared through the link -------------------------------------------------
 const read = (get) => Object.fromEntries(WORLD.params.map((p) => [p.id, parseSetting(p, get(p.id)) ?? parseSetting(p, PRESET[p.id]) ?? p.value]))
 const fromHash = new URLSearchParams(location.hash.slice(1))
+// Keeping plans needs a website: a file or a frame has no lasting place of its own.
+const store = (() => { try { return framed || !/^https?:$/.test(location.protocol) ? null : localStorage } catch { return null } })()
+let plan = store && loadPlans(store).find((x) => x.id === fromHash.get('_plan') && x.world === WORLD.id)
+// A link to a kept plan holds only its id. Any settings next to it are newer, so they win.
+if (plan && !WORLD.params.some((p) => fromHash.has(p.id))) {
+  for (const [k, v] of Object.entries(plan.settings)) fromHash.set(k, String(v))
+  fromHash.set('_examples', plan.examples.join())
+}
 let params = read((id) => fromHash.get(id))
 // Settings nobody has confirmed: still the example that came with the world.
-const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && !fromHash.has(id) && WORLD.params.find((p) => p.id === id).type !== 'date'))
+const examples = new Set(WORLD.params.map((p) => p.id).filter((id) => !(id in PRESET) && (!fromHash.has(id) || fromHash.get('_examples')?.split(',').includes(id)) && WORLD.params.find((p) => p.id === id).type !== 'date'))
 const askable = WORLD.params.filter((p) => p.type !== 'date').length
 let pinned = null
 let pinLabel = T('pinnedPlan')
@@ -473,8 +527,11 @@ const copy = (button, text) => {
 }
 const link = () => {
   const q = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))
+  if (examples.size) q.set('_examples', [...examples].join())
   return `${location.href.split('#')[0]}#${q}`
 }
+/** This page's own address also remembers which kept plan is open. A link for others does not. */
+const ownLink = () => `${link()}${plan ? `&_plan=${plan.id}` : ''}`
 const goalParam = WORLD.params.find((p) => p.id === WORLD.goal)
 const goalText = () => show(goalParam, result.params[WORLD.goal])
 const compared = () => T('compare', { label: pinLabel, chance: pct(pinned.s.chance), value: `${num(pinned.s.p50)}${spaced(WORLD.outcome.unit)}` })
@@ -503,6 +560,76 @@ save.onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
+// ---- plans to come back to -------------------------------------------------------------
+const shelf = el('section', { className: 'panel shelf', hidden: !store })
+const shelfSays = el('p', { className: 'soft', role: 'status' })
+const dayText = (day) => new Date(`${day}T12:00`).toLocaleDateString(SAY.locale, { day: 'numeric', month: 'short', year: 'numeric' })
+function keep(name) {
+  const next = { id: plan?.id ?? Math.random().toString(36).slice(2, 10).padEnd(8, '0'), world: WORLD.id, name, settings: result.params, examples: [...examples] }
+  const ok = keepPlan(store, { ...next, day: dayOf(new Date()), chance: result.s.chance })
+  if (ok) {
+    plan = loadPlans(store).find((x) => x.id === next.id)
+    history.replaceState(null, '', ownLink())
+  }
+  drawShelf()
+  shelfSays.textContent = T(ok ? 'kept' : 'noRoom')
+}
+function remind(every) {
+  // The plan may be gone by then, so the link holds the numbers and the name too.
+  const text = reminder({ id: plan.id, name: `${plan.name}: ${WORLD.title}`, link: `${ownLink()}&_name=${encodeURIComponent(plan.name)}`, every, now: new Date() })
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), download: `${WORLD.id}.ics` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+/** Reads "2,600" as well as 2600, and refuses anything unclear. */
+const oneNumber = (raw) => {
+  const t = latin(raw.trim())
+  const v = /^\d{1,3}([,،]\d{2,3})*[,،]\d{3}$/.test(t) ? Number(t.replace(/[,،]/g, '')) : t ? Number(t) : NaN
+  return Number.isFinite(v) && v >= 0 ? v : null
+}
+function drawShelf() {
+  if (!store) return
+  shelfSays.textContent = ''
+  shelf.inert = !result // nothing to keep until the first answer is in
+  const form = (label, button, go, value = '') => {
+    const input = el('input', { type: 'text', value, maxLength: 60, autocomplete: 'off' })
+    const f = el('form', { className: 'row' }, el('label', {}, label, input), el('button', { textContent: button }))
+    f.onsubmit = (event) => { event.preventDefault(); go(input) }
+    return f
+  }
+  if (!plan) {
+    const asked = form(T('planName'), T('keep'), (input) => { if (input.value.trim()) keep(input.value.trim()); else input.focus() }, (fromHash.get('_name') ?? '').slice(0, 60))
+    shelf.replaceChildren(el('h2', { textContent: T('again') }), asked, el('p', { className: 'soft', textContent: T('keepNote') }), shelfSays)
+    return
+  }
+  const last = plan.log.at(-1)
+  const add = WORLD.params.filter((p) => p.type === 'list' && !examples.has(p.id)).map((p) => form(T('newest', { label: p.label }), T('add'), (input) => {
+    const v = oneNumber(input.value)
+    input.setAttribute('aria-invalid', String(v === null))
+    if (v === null) { shelfSays.textContent = T('useRange', { min: 0, max: plain(1e9) }); return input.focus() }
+    apply({ [p.id]: [...params[p.id], v].slice(-200) })
+    input.value = shelfSays.textContent = ''
+  }))
+  const gone = el('button', { textContent: T('delete') })
+  gone.onclick = () => {
+    if (gone.textContent !== T('deleteSure')) { gone.textContent = T('deleteSure'); return }
+    if (!dropPlan(store, plan.id)) return
+    plan = undefined
+    history.replaceState(null, '', ownLink())
+    drawShelf()
+    shelf.querySelector('input').focus()
+  }
+  shelf.replaceChildren(
+    el('h2', { textContent: plan.name }),
+    el('p', { textContent: T('then', { day: dayText(last.day), chance: pct(last.chance) }) }),
+    ...(plan.log.length > 1 ? [el('details', {}, el('summary', { textContent: T('answers') }), el('ul', {}, ...plan.log.toReversed().map((r) => el('li', { textContent: `${dayText(r.day)}: ${pct(r.chance)}` }))))] : []),
+    ...add,
+    el('div', { className: 'row' }, el('button', { textContent: T('update'), className: 'primary', onclick: () => keep(plan.name) }), gone),
+    el('h3', { textContent: T('remind') }),
+    el('div', { className: 'row' }, ...[['weekly', 'WEEKLY'], ['monthly', 'MONTHLY']].map(([key, every]) => el('button', { textContent: T(key), onclick: () => remind(every) }))),
+    el('p', { className: 'soft', textContent: `${T('keepNote')} ${T('remindNote')}` }), shelfSays)
+}
+
 let answer
 const section = (title, items) => el('section', {}, el('h2', { textContent: title }), el('ul', {}, ...items.map((t) => el('li', { textContent: t }))))
 const checkList = el('ul', {}, ...WORLD.checks.map((c) => el('li', { textContent: c.name })))
@@ -529,7 +656,7 @@ const tip = el('div', { id: 'tip' })
 const tongues = el('nav', { className: 'row tongues', hidden: framed || !PAGES.length || !/^https?:$/.test(location.protocol) }, el('a', { href: HOME, textContent: T('more') }), ...(PAGES.length < 2 ? [] : PAGES).map((x) => {
   const a = el('a', { href: x.href, lang: x.lang, hreflang: x.lang, textContent: x.name })
   if (x.lang === (WORLD.lang ?? 'en')) a.setAttribute('aria-current', 'page')
-  a.onclick = () => { a.href = `${x.href}#${link().split('#')[1]}` }
+  a.onclick = () => { a.href = `${x.href}#${ownLink().split('#')[1]}` }
   return a
 }))
 tongues.setAttribute('aria-label', `${T('more')}, ${T('language')}`)
@@ -541,7 +668,8 @@ document.body.append(el('main', {}, tongues, spoken,
       answer = el('section', { className: 'panel answer' },
         el('div', {}, hero, heroNote, inTen, verdict, lever, change, pin),
         el('div', {}, el('h2', { textContent: T('across', { label: WORLD.outcome.label, n: plain(RUNS) }) }), legend, chart, details))),
-    el('section', { className: 'panel' }, el('h2', { textContent: T('change') }), demoNote, fields)),
+    el('section', { className: 'panel plan' }, el('h2', { textContent: T('change') }), demoNote, fields),
+    shelf),
   el('div', { className: 'panel notes' },
     section(T('assumes'), WORLD.assumptions),
     section(T('leaves'), WORLD.missing),
@@ -555,7 +683,7 @@ document.body.append(follow)
 if (!framed) new IntersectionObserver(([x]) => { follow.hidden = x.isIntersecting || x.boundingClientRect.top > 0 }).observe(hero)
 let ticket = 0
 let timer = 0
-const busy = (on) => { for (const b of [pin, slack, share, save]) b.disabled = on; answer.style.opacity = follow.style.opacity = on ? 0.55 : 1 }
+const busy = (on) => { for (const b of [pin, slack, share, save, ...shelf.querySelectorAll('button')]) b.disabled = on; answer.style.opacity = follow.style.opacity = on ? 0.55 : 1 }
 const later = () => { ticket++; busy(true); clearTimeout(timer); timer = setTimeout(run, 90) }
 async function run() {
   const mine = ++ticket
@@ -577,11 +705,12 @@ async function run() {
     const same = Object.keys(WORLD.baseline.params).every((k) => base[k] === p[k])
     pinned = same ? null : evaluate(base, 400)
   }
-  if (!framed) try { history.replaceState(null, '', link()) } catch { /* some viewers block it */ }
+  if (!framed) try { history.replaceState(null, '', ownLink()) } catch { /* some viewers block it */ }
   leverText = lever.textContent = ''
   draw()
   replay()
   busy(false)
+  shelf.inert = false
   const text = await findLever(WORLD, p, async () => { await new Promise((done) => setTimeout(done)); return mine === ticket }, SAY)
   if (mine !== ticket) return
   leverText = lever.textContent = text
@@ -897,6 +1026,7 @@ hot?.snapshot?.(() => ({ settings: Object.fromEntries(Object.entries(params).fil
 hot?.ready?.((kept) => kept?.settings && apply(kept.settings))
 if (framed) joinChat()
 sync()
+drawShelf()
 run()
 requestAnimationFrame(frame)
 
