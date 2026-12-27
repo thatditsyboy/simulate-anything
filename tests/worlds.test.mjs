@@ -190,3 +190,21 @@ test('the terminal answers in one language', () => {
   assert.equal(r.status, 0, r.stderr)
   assert.match(r.stdout.split('\n')[0], /Para que el objetivo sea probable al 85%, reduce el gasto un \d+%\.$/)
 })
+
+test('the signup break-even compares unrounded rates', async () => {
+  const signup = (await import('../skills/simulate-anything/worlds/signup-funnel/world.js')).default
+  const example = { ...defaults(signup), visitors: 500, start: 50, steps: 2, pass: 80, cut: 1, activate: 50, intent: 50 }
+  const say = (change) => { const p = { ...example, ...change }; return verdictOf(signup, summarise(signup, p, simulateMany(signup, p, 50)), p) }
+  assert.match(say({ lost: 5 }), /at least 44\.5% .* your 45% is enough/)
+  assert.match(say({ lost: 6 }), /at least 44\.5% .* your 44% is not enough/)
+  assert.match(say({ lost: 10, intent: 100 }), /at least 40% .* your 40% just matches/)
+  assert.doesNotMatch(say({ cut: 0, lost: 10 }), /To match today/)
+  // At the break-even rate the expected users match today's, even when the extra signups hit 100%.
+  for (const activate of [1, 45, 95, 100]) for (const intent of [0, 50, 100, 120]) for (const cut of [1, 2, 6]) {
+    const p = { ...example, activate, intent, cut }
+    const { need } = runOne(signup, p, 0).asEntered
+    const today = runOne(signup, { ...p, cut: 0 }, 0).asEntered.active
+    const even = runOne(signup, { ...p, lost: activate - 100 * need }, 0).asEntered.active
+    assert.ok(Math.abs(even - today) < 1e-9, JSON.stringify({ activate, intent, cut, even, today }))
+  }
+})
