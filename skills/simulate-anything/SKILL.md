@@ -68,6 +68,11 @@ more work: it can turn a safe date into an unlikely one.
 For support, ask whether it is live (chat, phone) or a backlog (email, tickets).
 The world covers live queues only.
 
+For signup steps, ask whether a step being cut teaches something people need
+later. If the user knows the effect, set `lost` in percentage points: 45% falling
+to 40% is 5. If not, do not guess. Leave it at 0, say so, and once their own rates
+are set, report the break-even rate the command prints.
+
 Do not force a question into the wrong world. If none fits, read
 [references/worlds.md](references/worlds.md) and write a new `world.js` in the
 user's project as `<id>/world.js`. It is one small file with no imports.

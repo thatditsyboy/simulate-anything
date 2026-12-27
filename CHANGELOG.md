@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+- **Signup steps can teach people something.** The signup simulation has a new setting for activation lost when a step goes, and says how much activation you can lose before the shorter flow stops paying off. Old links give the same forecast as before. Suggested by mark-timeless.
+
 ## 0.8.0
 
 - **Keep a plan and come back to it.** Name it, return next week, add the newest number and see how your chance has moved. Plans stay in your browser and are listed on the front page.
