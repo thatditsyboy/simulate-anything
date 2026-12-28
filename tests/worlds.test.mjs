@@ -195,10 +195,18 @@ test('the signup break-even compares unrounded rates', async () => {
   const signup = (await import('../skills/simulate-anything/worlds/signup-funnel/world.js')).default
   const example = { ...defaults(signup), visitors: 500, start: 50, steps: 2, pass: 80, cut: 1, activate: 50, intent: 50 }
   const say = (change) => { const p = { ...example, ...change }; return verdictOf(signup, summarise(signup, p, simulateMany(signup, p, 50)), p) }
-  assert.match(say({ lost: 5 }), /at least 44\.5% .* your 45% is enough/)
-  assert.match(say({ lost: 6 }), /at least 44\.5% .* your 44% is not enough/)
-  assert.match(say({ lost: 10, intent: 100 }), /at least 40% .* your 40% just matches/)
-  assert.doesNotMatch(say({ cut: 0, lost: 10 }), /To match today/)
+  assert.match(say({ lost: 5 }), /lose up to 5 points of activation and still match today\. You chose 5\.$/)
+  assert.match(say({ lost: 6 }), /up to 5 points .* You chose 6, which is too many\.$/)
+  assert.match(say({ lost: 10, intent: 100 }), /up to 10 points .* You chose 10\.$/)
+  assert.doesNotMatch(say({ cut: 0, lost: 10 }), /match today/)
+  assert.match(say({ intent: 0 }), /cannot lose even 1 point .* You chose 0\.$/)
+  // The number shown is the last whole point that still matches today, and one more is too many.
+  for (const activate of [1, 45, 100]) for (const intent of [0, 50, 100, 120]) for (const cut of [1, 6]) {
+    const p = { ...example, activate, intent, cut }
+    const most = Number(say({ activate, intent, cut }).match(/up to (\d+) point/)?.[1] ?? 0)
+    const active = (change) => runOne(signup, { ...p, ...change }, 0).asEntered.active
+    assert.ok(active({ lost: most }) >= active({ cut: 0 }) - 1e-9 && active({ lost: most + 1 }) < active({ cut: 0 }), JSON.stringify({ activate, intent, cut, most }))
+  }
   // At the break-even rate the expected users match today's, even when the extra signups hit 100%.
   for (const activate of [1, 45, 95, 100]) for (const intent of [0, 50, 100, 120]) for (const cut of [1, 2, 6]) {
     const p = { ...example, activate, intent, cut }

@@ -256,7 +256,7 @@ const asEntered = (p) => {
   let need = (usual * today) / (usual + extra * intent)
   // Above 100% intent the extra signups can reach full activation before the others do.
   if (need * intent > 1) need = (usual * today - extra) / usual
-  return { cut, kept, need, active }
+  return { cut, need, active }
 }
 
 return {
@@ -297,14 +297,13 @@ return {
   ],
   missing: ['Which step you cut, and what you no longer learn about the user', 'Novelty: early lifts often fade', 'Retention and revenue after activation'],
   verdict: (s, p) => {
-    const { cut, kept, need } = asEntered(p)
+    const { cut, need } = asEntered(p)
     const plan = cut === 0 ? 'Keeping every step' : `Cutting ${cut} step${cut > 1 ? 's' : ''}`
     const typical = Math.round(s.p50).toLocaleString('en-US')
-    // The rate shown is rounded up, so 44.44% reads 44.5%. The comparison uses the unrounded rates.
-    const least = Math.ceil(need * 1000 - 1e-6) / 10
-    const gap = kept - need
-    const enough = Math.abs(gap) < 1e-9 ? 'just matches' : gap > 0 ? 'is enough' : 'is not enough'
-    const even = cut ? ` To match today, at least ${least}% of the people who would have signed up anyway must still activate: your ${Math.round(kept * 100)}% ${enough}, if your rates are exactly right.` : ''
+    // Whole points, like the slider. Rounded down from the exact limit, so the number shown is always safe.
+    const most = Math.floor(p.activate - 100 * need + 1e-9)
+    const room = most ? `you can lose up to ${most} point${most > 1 ? 's' : ''} of activation and still match today` : 'you cannot lose even 1 point of activation and still match today'
+    const even = cut ? ` At the rates you entered, ${room}. You chose ${p.lost}${p.lost > most ? ', which is too many' : ''}.` : ''
     return `${plan} typically brings ${typical} activated users a week. ${s.chance >= 0.8 ? 'The goal looks safe.' : s.chance >= 0.4 ? 'The goal is in play. Run the experiment.' : `${cut ? 'This change' : 'Doing nothing'} is unlikely to reach the goal.`}${even}`
   },
   simulate(p, rng, { trace }) {
